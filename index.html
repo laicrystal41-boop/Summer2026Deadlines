@@ -19,15 +19,16 @@
   header{max-width:900px;margin:0 auto 32px;border-bottom:2px solid var(--border);padding-bottom:20px}
   h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(26px,5vw,38px);letter-spacing:-1px}
   .header-sub{font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:4px}
-  .controls{max-width:900px;margin:0 auto 20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .controls{max-width:900px;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .filter-row{max-width:900px;margin:0 auto 20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .filter-row-label{font-size:9px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:700;font-family:'Syne',sans-serif;margin-right:2px;}
   .tabs{display:flex;gap:6px;flex-wrap:wrap}
   .tab{padding:7px 14px;border-radius:6px;border:1.5px solid var(--border);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:var(--surface);color:var(--muted);letter-spacing:.03em;transition:all .15s}
   .tab:hover{border-color:#aaa;color:var(--text)}
   .tab.active-all{background:var(--text);color:#fff;border-color:var(--text)}
   .tab.active-ece{background:var(--ece);color:#fff;border-color:var(--ece)}
   .tab.active-mse{background:var(--mse);color:#fff;border-color:var(--mse)}
-  .tab.active-lec{background:var(--lec);color:#fff;border-color:var(--lec)}
-  .tab.active-read{background:var(--read);color:#fff;border-color:var(--read)}
+  .filter-row .tab.active-type{background:#374151;color:#fff;border-color:#374151}
   .show-done-wrap{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
   .show-done-wrap input{cursor:pointer;accent-color:var(--ece);width:15px;height:15px}
   .stats-bar{max-width:900px;margin:0 auto 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
@@ -62,10 +63,6 @@
   .days-left{font-size:11px;color:var(--muted);text-align:right}
   .days-left.soon{color:#b45309;font-weight:600}
   .days-left.urgent{color:var(--ece);font-weight:700}
-  .done-btn{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;font-size:12px;color:transparent}
-  .done-btn:hover{border-color:#22c55e;background:#f0fdf4;color:#22c55e}
-  .done-row .done-btn{border-color:#22c55e;background:#22c55e;color:#fff}
-  .done-row .done-btn:hover{background:#ef4444;border-color:#ef4444}
   /* card */
   .card{border-radius:8px;margin-bottom:4px;border:1.5px solid var(--border);background:var(--surface);overflow:hidden;position:relative}
   .card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:8px 0 0 8px}
@@ -93,6 +90,7 @@
   .check-btn.checked:hover{background:#ef4444;border-color:#ef4444}
   .card.all-done .card-title{text-decoration:line-through;color:var(--muted)}
   .card.all-done .card-header{opacity:.5}
+  .empty-state{text-align:center;padding:40px 0;color:var(--muted);font-size:12px;}
   @media(max-width:580px){
     .deadline-row,.card-header{grid-template-columns:72px 1fr auto}
     .assignment-name,.card-title{font-size:12px}
@@ -106,13 +104,18 @@
 </header>
 <div class="controls">
   <div class="tabs">
-    <button class="tab active-all" onclick="setFilter('all',this)">All</button>
-    <button class="tab" onclick="setFilter('ece',this)">ECE50005</button>
-    <button class="tab" onclick="setFilter('mse',this)">MSE 535</button>
-    <button class="tab" onclick="setFilter('lec',this)">📺 Lectures</button>
-    <button class="tab" onclick="setFilter('read',this)">📖 Readings</button>
+    <button class="tab active-all" onclick="setClassFilter('all',this)">All</button>
+    <button class="tab" onclick="setClassFilter('ece',this)">ECE50005</button>
+    <button class="tab" onclick="setClassFilter('mse',this)">MSE 535</button>
   </div>
   <label class="show-done-wrap"><input type="checkbox" id="showDone" onchange="render()"> Show completed</label>
+</div>
+<div class="filter-row">
+  <span class="filter-row-label">Type</span>
+  <button class="tab active-type" onclick="setTypeFilter('all',this)">All Types</button>
+  <button class="tab" onclick="setTypeFilter('lec',this)">📺 Lectures</button>
+  <button class="tab" onclick="setTypeFilter('read',this)">📖 Readings</button>
+  <button class="tab" onclick="setTypeFilter('assign',this)">📝 Assignments &amp; Tests</button>
 </div>
 <div class="stats-bar" id="statsBar"></div>
 <div class="timeline" id="timeline"></div>
@@ -125,7 +128,8 @@ const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov',
 // ── STATE ──────────────────────────────────────────────────────────────────
 let done={};
 try{done=JSON.parse(localStorage.getItem('done_v5')||'{}');}catch(e){}
-let currentFilter='all';
+let classFilter='all';
+let typeFilter='all';
 function saveDone(){try{localStorage.setItem('done_v5',JSON.stringify(done));}catch(e){}}
 
 // ── DEADLINES ──────────────────────────────────────────────────────────────
@@ -138,31 +142,31 @@ const deadlines=[
   {id:'d6', date:'2026-06-07',name:'Week 2 Discussion (Lec 3 & 4)',type:'D',cls:'ece'},
   {id:'d7', date:'2026-06-14',name:'Week 3 Discussion (Lec 5 & 6)',type:'D',cls:'ece'},
   {id:'d8', date:'2026-06-14',name:'Assignment 4',type:'HW',cls:'ece'},
-  {id:'d9', date:'2026-06-16',name:'HW1 – Interest Survey',type:'HW',cls:'mse'},
+  {id:'d9', date:'2026-06-16',name:'HW1 – Interest Survey',type:'HW',cls:'mse',workWeek:'2026-06-08'},
   {id:'d10',date:'2026-06-21',name:'Week 4 Discussion (Lec 7 & 8)',type:'D',cls:'ece'},
   {id:'d11',date:'2026-06-21',name:'Assignment 5 (Team)',type:'GW',cls:'ece'},
-  {id:'d12',date:'2026-06-23',name:'Team Charter',type:'GW',cls:'mse'},
-  {id:'d13',date:'2026-06-23',name:'HW2 – Case for Lean',type:'HW',cls:'mse'},
+  {id:'d12',date:'2026-06-23',name:'Team Charter',type:'GW',cls:'mse',workWeek:'2026-06-15'},
+  {id:'d13',date:'2026-06-23',name:'HW2 – Case for Lean',type:'HW',cls:'mse',workWeek:'2026-06-15'},
   {id:'d14',date:'2026-06-26',name:'Tech Check (Respondus)',type:'Q',cls:'mse'},
   {id:'d15',date:'2026-06-27',name:'Exam 2',type:'MT',cls:'ece'},
   {id:'d16',date:'2026-06-28',name:'Week 5 Discussion (Lec 9 & 10)',type:'D',cls:'ece'},
   {id:'d17',date:'2026-06-28',name:'Assignment 6',type:'HW',cls:'ece'},
-  {id:'d18',date:'2026-06-30',name:'HW3 – Review',type:'HW',cls:'mse'},
+  {id:'d18',date:'2026-06-30',name:'HW3 – Review',type:'HW',cls:'mse',workWeek:'2026-06-22'},
   {id:'d19',date:'2026-07-02',name:'Midterm Quiz',type:'MT',cls:'mse'},
   {id:'d20',date:'2026-07-05',name:'Week 6 Discussion (Lec 11 & 12)',type:'D',cls:'ece'},
   {id:'d21',date:'2026-07-05',name:'Assignment 7',type:'HW',cls:'ece'},
-  {id:'d22',date:'2026-07-08',name:'GW1 – Case Study',type:'GW',cls:'mse'},
+  {id:'d22',date:'2026-07-08',name:'GW1 – Case Study',type:'GW',cls:'mse',workWeek:'2026-06-29'},
   {id:'d23',date:'2026-07-12',name:'Week 7 Discussion (Lec 13 & 14)',type:'D',cls:'ece'},
   {id:'d24',date:'2026-07-12',name:'Assignment 8',type:'HW',cls:'ece'},
   {id:'d25',date:'2026-07-17',name:'Term Paper',type:'TP',cls:'mse'},
   {id:'d26',date:'2026-07-19',name:'Week 8 Discussion (Lec 15 & 16)',type:'D',cls:'ece'},
   {id:'d27',date:'2026-07-19',name:'Assignment 9',type:'HW',cls:'ece'},
-  {id:'d28',date:'2026-07-22',name:'GW2 – Webinars',type:'GW',cls:'mse'},
+  {id:'d28',date:'2026-07-22',name:'GW2 – Webinars',type:'GW',cls:'mse',workWeek:'2026-07-13'},
   {id:'d29',date:'2026-07-26',name:'Week 9 Discussion (Lec 17 & 18)',type:'D',cls:'ece'},
   {id:'d30',date:'2026-07-26',name:'Week 10 Discussion (Lec 19 & 20)',type:'D',cls:'ece'},
   {id:'d31',date:'2026-07-26',name:'Assignment 10 (Team)',type:'GW',cls:'ece'},
-  {id:'d32',date:'2026-07-28',name:'GW3 – Peer Reviews',type:'GW',cls:'mse'},
-  {id:'d33',date:'2026-08-04',name:'GW4 – CCM A3 Action Plan',type:'GW',cls:'mse'},
+  {id:'d32',date:'2026-07-28',name:'GW3 – Peer Reviews',type:'GW',cls:'mse',workWeek:'2026-07-20'},
+  {id:'d33',date:'2026-08-04',name:'GW4 – CCM A3 Action Plan',type:'GW',cls:'mse',workWeek:'2026-07-27'},
   {id:'d34',date:'2026-08-04',name:'Tech Check 2 (Final Respondus)',type:'Q',cls:'mse'},
   {id:'d35',date:'2026-08-04',name:'Final Exam',type:'FINAL',cls:'ece'},
   {id:'d36',date:'2026-08-05',name:'Extra Credit Survey',type:'EXTRA',cls:'mse'},
@@ -326,7 +330,7 @@ const lecWeeks=[
 
 // ── MSE LECTURES ───────────────────────────────────────────────────────────
 const mseLecWeeks=[
-  {weekOf:'2026-06-15',label:'MSE Week 1 Lectures',cls:'mse',lecs:[
+  {weekOf:'2026-06-08',label:'MSE Week 1 Lectures',cls:'mse',lecs:[
     {id:'ml1a',name:'L1: Introduction',videos:[{id:'mv1a',t:'Introduction',d:''}]},
     {id:'ml1b',name:'L2: Lean Practitioner Case Study',videos:[{id:'mv1b',t:'Lean Practitioner Case Study',d:''}]},
     {id:'ml1c',name:'L3: Lean Context',videos:[{id:'mv1c',t:'Lean Context',d:''}]},
@@ -338,7 +342,7 @@ const mseLecWeeks=[
     {id:'ml1i',name:'L9: Decoding DNA of TPS',videos:[{id:'mv1i',t:'Decoding DNA of TPS',d:''}]},
     {id:'ml1j',name:'L10: Communication – Term Papers & Webinars',videos:[{id:'mv1j',t:'Communication: Term Papers & Webinars',d:''}]},
   ]},
-  {weekOf:'2026-06-22',label:'MSE Week 2 Lectures',cls:'mse',lecs:[
+  {weekOf:'2026-06-15',label:'MSE Week 2 Lectures',cls:'mse',lecs:[
     {id:'ml2a',name:'L11: Manufacturing as a Strategy',videos:[{id:'mv2a',t:'Manufacturing as a Strategy',d:''}]},
     {id:'ml2b',name:'L12: Quality Foundation',videos:[{id:'mv2b',t:'Quality Foundation',d:''}]},
     {id:'ml2c',name:'L13: TPS House, Types of Waste',videos:[{id:'mv2c',t:'TPS House – Types of Waste',d:''}]},
@@ -352,26 +356,26 @@ const mseLecWeeks=[
     {id:'ml2k',name:'L21: Lean Tools – Visual Management',videos:[{id:'mv2k',t:'Lean Tools: Visual Management',d:''}]},
     {id:'ml2l',name:'L22: Lean Tools – Standard Work',videos:[{id:'mv2l',t:'Lean Tools: Standard Work',d:''}]},
   ]},
-  {weekOf:'2026-06-29',label:'MSE Week 3 Lectures',cls:'mse',lecs:[
+  {weekOf:'2026-06-22',label:'MSE Week 3 Lectures',cls:'mse',lecs:[
     {id:'ml3a',name:'L23: VSM and GW1 Preview',videos:[{id:'mv3a',t:'VSM and GW1 Preview',d:''}]},
     {id:'ml3b',name:'L24: Lean Product Development',videos:[{id:'mv3b',t:'Lean Product Development',d:''}]},
     {id:'ml3c',name:'L25: Lean Startup',videos:[{id:'mv3c',t:'Lean Startup',d:''}]},
     {id:'ml3d',name:'L26: Midterm Review',videos:[{id:'mv3d',t:'Midterm Review',d:''}]},
   ]},
-  {weekOf:'2026-07-06',label:'MSE Week 4 Lectures',cls:'mse',lecs:[
+  {weekOf:'2026-06-29',label:'MSE Week 4 Lectures',cls:'mse',lecs:[
     {id:'ml4a',name:'L27: VSM – Getting Started, GW2 Setup',videos:[{id:'mv4a',t:'VSM – Getting Started',d:''}]},
     {id:'ml4b',name:'L28: VSM – Current State, Acme Case Study',videos:[{id:'mv4b',t:'VSM – Current State (Acme)',d:''}]},
     {id:'ml4c',name:'L29: VSM – Lean Value Stream, FS Guidelines',videos:[{id:'mv4c',t:'VSM – Lean Value Stream & FS Guidelines',d:''}]},
     {id:'ml4d',name:'L30: VSM Future State Part 1',videos:[{id:'mv4d',t:'VSM Future State Part 1 – Acme & GW2',d:''}]},
     {id:'ml4e',name:'L31: VSM Future State Part 2',videos:[{id:'mv4e',t:'VSM Future State Part 2 – Acme & GW2',d:''}]},
   ]},
-  {weekOf:'2026-07-13',label:'MSE Week 5 Lectures',cls:'mse',lecs:[
+  {weekOf:'2026-07-06',label:'MSE Week 5 Lectures',cls:'mse',lecs:[
     {id:'ml5a',name:'L32: A3 Thinking, FS VSM Action Plan',videos:[{id:'mv5a',t:'A3 Thinking & FS VSM Action Plan',d:''}]},
   ]},
-  {weekOf:'2026-07-20',label:'MSE Week 6 Lectures',cls:'mse',lecs:[
+  {weekOf:'2026-07-13',label:'MSE Week 6 Lectures',cls:'mse',lecs:[
     {id:'ml6a',name:'L33: CCM Future State Options',videos:[{id:'mv6a',t:'CCM Future State Options (posted Jul 24)',d:''}]},
   ]},
-  {weekOf:'2026-08-03',label:'MSE Week 8 Lectures',cls:'mse',lecs:[
+  {weekOf:'2026-07-27',label:'MSE Week 8 Lectures',cls:'mse',lecs:[
     {id:'ml8a',name:'L34: Final Review',videos:[{id:'mv8a',t:'Final Review',d:''}]},
   ]},
 ];
@@ -404,7 +408,6 @@ function checkBtn(id){
     saveDone();
     btn.classList.toggle('checked',!!done[id]);
     btn.title=done[id]?'Mark incomplete':'Mark done';
-    // update card all-done state
     const card=btn.closest('.card');
     if(card){
       const btns=[...card.querySelectorAll('.check-btn')];
@@ -439,6 +442,7 @@ function renderDeadlineRow(item,tl){
       <span class="assignment-name">${item.name}</span>
       <span class="class-badge ${item.cls}">${item.cls==='ece'?'ECE50005':'MSE 535'}</span>
       <span class="type-pill" style="background:${TB[item.type]||'#f3f4f6'};color:${TC[item.type]||'#374151'};border:1px solid ${TC[item.type]||'#374151'}40">${item.type}</span>
+      ${item.workWeek?`<span class="type-pill" style="background:#fef9c3;color:#854d0e;border:1px solid #854d0e40">due ${MONTHS[d.getMonth()]} ${d.getDate()}</span>`:''}
     </div>
     <div class="right-col"><div class="days-left ${dc}">${dt}</div></div>`;
   const cb=checkBtn(item.id);
@@ -490,12 +494,14 @@ function renderCard(cfg,tl){
     lbl.className='item-label';
     if(isRead){
       lbl.innerHTML=item.url?`🔗 <a href="${item.url}" target="_blank" rel="noopener">${item.label}</a>`:`📖 ${item.label}`;
+      row.appendChild(lbl);
+      row.appendChild(checkBtn(item.id));
     } else {
       lbl.innerHTML=`<strong>Video ${i+1}</strong> — ${item.t}`;
-      if(item.d){const dur=document.createElement('div');dur.className='item-duration';dur.textContent=item.d;row.appendChild(lbl);row.appendChild(dur);row.appendChild(checkBtn(item.id));body.appendChild(row);return;}
+      row.appendChild(lbl);
+      if(item.d){const dur=document.createElement('div');dur.className='item-duration';dur.textContent=item.d;row.appendChild(dur);}
+      row.appendChild(checkBtn(item.id));
     }
-    row.appendChild(lbl);
-    row.appendChild(checkBtn(item.id));
     body.appendChild(row);
   });
 
@@ -527,59 +533,51 @@ function render(){
   const tl=document.getElementById('timeline');
   tl.innerHTML='';
 
-  if(currentFilter==='lec'){renderAllLectures(tl,showDone);updateStats();return;}
-  if(currentFilter==='read'){renderAllReadings(tl,showDone);updateStats();return;}
+  const showDl=typeFilter==='all'||typeFilter==='assign';
+  const showRd=typeFilter==='all'||typeFilter==='read';
+  const showLec=typeFilter==='all'||typeFilter==='lec';
 
   const weeks={};
   const addWk=k=>{if(!weeks[k])weeks[k]={dl:[],rd:[],lec:[]};};
 
-  deadlines.filter(d=>currentFilter==='all'||d.cls===currentFilter).forEach(d=>{
-    const k=getWeekKey(d.date);addWk(k);weeks[k].dl.push(d);
-  });
-  if(currentFilter!=='mse'){
-    readings.forEach(r=>{addWk(r.weekOf);weeks[r.weekOf].rd.push(r);});
-    lecWeeks.forEach(lw=>lw.lecs.forEach(l=>{addWk(lw.weekOf);weeks[lw.weekOf].lec.push({...l,cls:'ece'});}));
+  if(showDl){
+    deadlines.filter(d=>classFilter==='all'||d.cls===classFilter).forEach(d=>{
+      const k=getWeekKey(d.workWeek||d.date);addWk(k);weeks[k].dl.push(d);
+    });
   }
-  if(currentFilter!=='ece'){
-    mseReadings.forEach(r=>{addWk(r.weekOf);weeks[r.weekOf].rd.push(r);});
-    mseLecWeeks.forEach(lw=>lw.lecs.forEach(l=>{addWk(lw.weekOf);weeks[lw.weekOf].lec.push({...l,cls:'mse'});}));
+  if(showRd){
+    if(classFilter!=='mse')readings.forEach(r=>{addWk(r.weekOf);weeks[r.weekOf].rd.push(r);});
+    if(classFilter!=='ece')mseReadings.forEach(r=>{addWk(r.weekOf);weeks[r.weekOf].rd.push(r);});
+  }
+  if(showLec){
+    if(classFilter!=='mse')lecWeeks.forEach(lw=>lw.lecs.forEach(l=>{addWk(lw.weekOf);weeks[lw.weekOf].lec.push({...l,cls:'ece'});}));
+    if(classFilter!=='ece')mseLecWeeks.forEach(lw=>lw.lecs.forEach(l=>{addWk(lw.weekOf);weeks[lw.weekOf].lec.push({...l,cls:'mse'});}));
   }
 
-  Object.keys(weeks).sort().forEach(wk=>{
+  const weekKeys=Object.keys(weeks).sort();
+  if(!weekKeys.length){
+    tl.innerHTML='<div class="empty-state">Nothing matches this filter combination.</div>';
+    updateStats();
+    return;
+  }
+
+  let anyRendered=false;
+  weekKeys.forEach(wk=>{
     const{dl,rd,lec}=weeks[wk];
     const dlV=dl.filter(d=>showDone||!done[d.id]);
     const rdV=rd.filter(r=>showDone||!r.items.every(i=>done[i.id]));
     const lecV=lec.filter(l=>showDone||!l.videos.every(v=>done[v.id]));
     if(!dlV.length&&!rdV.length&&!lecV.length)return;
+    anyRendered=true;
     tl.appendChild(mkWeekLabel(wk));
     dlV.forEach(d=>renderDeadlineRow(d,tl));
     rdV.forEach(r=>renderReadingCard(r,tl));
     lecV.forEach(l=>renderLecCard(l,tl));
   });
+  if(!anyRendered){
+    tl.innerHTML='<div class="empty-state">Nothing matches this filter combination.</div>';
+  }
   updateStats();
-}
-
-function renderAllLectures(tl,showDone){
-  [...lecWeeks,...mseLecWeeks].sort((a,b)=>a.weekOf.localeCompare(b.weekOf)).forEach(lw=>{
-    const vis=lw.lecs.map(l=>({...l,cls:lw.cls})).filter(l=>showDone||!l.videos.every(v=>done[v.id]));
-    if(!vis.length)return;
-    const el=document.createElement('div');
-    el.className='week-label'+(isCurrentWeek(lw.weekOf)?' current-week':'');
-    el.innerHTML=lw.label+(isCurrentWeek(lw.weekOf)?' <span class="now-badge">THIS WEEK</span>':'');
-    tl.appendChild(el);
-    vis.forEach(l=>renderLecCard(l,tl));
-  });
-}
-
-function renderAllReadings(tl,showDone){
-  const byWk={};
-  [...readings,...mseReadings].forEach(r=>{if(!byWk[r.weekOf])byWk[r.weekOf]=[];byWk[r.weekOf].push(r);});
-  Object.keys(byWk).sort().forEach(wk=>{
-    const vis=byWk[wk].filter(r=>showDone||!r.items.every(i=>done[i.id]));
-    if(!vis.length)return;
-    tl.appendChild(mkWeekLabel(wk));
-    vis.forEach(r=>renderReadingCard(r,tl));
-  });
 }
 
 function updateStats(){
@@ -601,10 +599,17 @@ function updateStats(){
   `;
 }
 
-function setFilter(f,btn){
-  currentFilter=f;
-  document.querySelectorAll('.tab').forEach(t=>t.className='tab');
+function setClassFilter(f,btn){
+  classFilter=f;
+  document.querySelectorAll('.controls .tab').forEach(t=>t.className='tab');
   btn.classList.add('active-'+f);
+  render();
+}
+
+function setTypeFilter(f,btn){
+  typeFilter=f;
+  document.querySelectorAll('.filter-row .tab').forEach(t=>t.className='tab');
+  btn.classList.add('active-type');
   render();
 }
 
