@@ -5,46 +5,68 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Deadlines</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
   :root{
     --bg:#f4f4f8;--surface:#fff;--border:#dcdce8;
-    --ece:#c0267a;--ece-dim:#c0267a12;
-    --mse:#0a7a72;--mse-dim:#0a7a7212;
+    --c1:#c0267a;--c1-dim:#c0267a12;
+    --c2:#0a7a72;--c2-dim:#0a7a7212;
+    --c3:#2563eb;--c3-dim:#2563eb12;
+    --c4:#d97706;--c4-dim:#d9770612;
     --read:#7c3aed;--read-dim:#7c3aed12;
     --lec:#1d4b6e;--lec-dim:#1d4b6e12;
     --text:#0f0f1a;--muted:#52526e;--surface2:#ededf5;
+    --green:#16a34a;
   }
-  body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh;padding:32px 16px 80px}
-  header{max-width:900px;margin:0 auto 32px;border-bottom:2px solid var(--border);padding-bottom:20px}
-  h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(26px,5vw,38px);letter-spacing:-1px}
+  body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh;padding:24px 16px 80px}
+  header{max-width:960px;margin:0 auto 20px;border-bottom:2px solid var(--border);padding-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px}
+  h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(24px,5vw,34px);letter-spacing:-1px}
   .header-sub{font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:4px}
-  .controls{max-width:900px;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
-  .filter-row{max-width:900px;margin:0 auto 20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .sync-status{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:6px;}
+  .sync-dot{width:7px;height:7px;border-radius:50%;background:#9ca3af;}
+  .sync-dot.connected{background:var(--green);}
+  .sync-dot.syncing{background:#f59e0b;animation:pulse 1s infinite;}
+  @keyframes pulse{50%{opacity:.3}}
+
+  /* semester bar */
+  .semester-bar{max-width:960px;margin:0 auto 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  .semester-select{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;padding:8px 12px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;}
+  .icon-btn{width:32px;height:32px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--muted);transition:all .15s;}
+  .icon-btn:hover{border-color:#aaa;color:var(--text);background:#f8f8fc;}
+  .icon-btn.danger:hover{border-color:#ef4444;color:#ef4444;background:#fef2f2;}
+
+  /* controls */
+  .controls{max-width:960px;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .filter-row{max-width:960px;margin:0 auto 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .filter-row-label{font-size:9px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:700;font-family:'Syne',sans-serif;margin-right:2px;}
   .tabs{display:flex;gap:6px;flex-wrap:wrap}
   .tab{padding:7px 14px;border-radius:6px;border:1.5px solid var(--border);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:var(--surface);color:var(--muted);letter-spacing:.03em;transition:all .15s}
   .tab:hover{border-color:#aaa;color:var(--text)}
   .tab.active-all{background:var(--text);color:#fff;border-color:var(--text)}
-  .tab.active-ece{background:var(--ece);color:#fff;border-color:var(--ece)}
-  .tab.active-mse{background:var(--mse);color:#fff;border-color:var(--mse)}
-  .filter-row .tab.active-type{background:#374151;color:#fff;border-color:#374151}
+  .tab.active-type{background:#374151;color:#fff;border-color:#374151}
   .show-done-wrap{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
-  .show-done-wrap input{cursor:pointer;accent-color:var(--ece);width:15px;height:15px}
-  .stats-bar{max-width:900px;margin:0 auto 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+  .show-done-wrap input{cursor:pointer;accent-color:var(--c1);width:15px;height:15px}
+
+  /* add/import bar */
+  .action-bar{max-width:960px;margin:0 auto 20px;display:flex;flex-wrap:wrap;gap:8px;}
+  .action-btn{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;padding:8px 14px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s;}
+  .action-btn:hover{background:#f8f8fc;border-color:#aaa;}
+  .action-btn.primary{background:var(--text);color:#fff;border-color:var(--text);}
+  .action-btn.primary:hover{background:#2a2a3a;}
+
+  .stats-bar{max-width:960px;margin:0 auto 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
   .stat-card{background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:14px 12px;text-align:center}
   .stat-num{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;letter-spacing:-1px;line-height:1;margin-bottom:3px}
   .stat-label{font-size:9px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
-  .timeline{max-width:900px;margin:0 auto}
-  .week-label{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);padding:22px 0 8px;display:flex;align-items:center;gap:10px}
+  .timeline{max-width:960px;margin:0 auto}
+  .week-label{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);padding:20px 0 8px;display:flex;align-items:center;gap:10px}
   .week-label::after{content:'';flex:1;height:1px;background:var(--border)}
   .week-label.current-week{color:var(--text)}
   .now-badge{font-size:8px;padding:2px 7px;border-radius:20px;background:var(--text);color:#fff;font-weight:700;letter-spacing:.1em}
-  /* deadline row */
+
   .deadline-row{display:grid;grid-template-columns:90px 1fr auto;align-items:center;padding:11px 14px 11px 18px;border-radius:8px;margin-bottom:4px;border:1.5px solid var(--border);background:var(--surface);position:relative;overflow:hidden;transition:all .12s}
-  .deadline-row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:8px 0 0 8px}
-  .deadline-row.ece::before{background:var(--ece)}
-  .deadline-row.mse::before{background:var(--mse)}
+  .deadline-row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:8px 0 0 8px;background:var(--row-color,#999);}
   .deadline-row:hover{border-color:#b0b0c8}
   .deadline-row.urgent-row{background:#fff0f6;border-color:#f9b8d8}
   .deadline-row.done-row{opacity:.45;background:var(--surface2)}
@@ -52,380 +74,338 @@
   .date-col{white-space:nowrap}
   .day-name{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:1px}
   .day-num{font-size:13px;font-weight:600}
-  .deadline-row.urgent-row .day-num{color:var(--ece)}
+  .deadline-row.urgent-row .day-num{color:var(--c1)}
   .main-col{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 10px}
   .assignment-name{font-family:'Syne',sans-serif;font-size:13px;font-weight:700}
   .class-badge{font-size:9px;padding:2px 7px;border-radius:20px;font-weight:600;letter-spacing:.05em;white-space:nowrap}
-  .class-badge.ece{background:var(--ece-dim);color:var(--ece);border:1px solid #c0267a30}
-  .class-badge.mse{background:var(--mse-dim);color:var(--mse);border:1px solid #0a7a7230}
   .type-pill{font-size:8px;padding:2px 7px;border-radius:20px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;white-space:nowrap}
-  .right-col{display:flex;align-items:center;gap:10px;white-space:nowrap}
+  .right-col{display:flex;align-items:center;gap:8px;white-space:nowrap}
   .days-left{font-size:11px;color:var(--muted);text-align:right}
   .days-left.soon{color:#b45309;font-weight:600}
-  .days-left.urgent{color:var(--ece);font-weight:700}
-  /* card */
-  .card{border-radius:8px;margin-bottom:4px;border:1.5px solid var(--border);background:var(--surface);overflow:hidden;position:relative}
-  .card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:8px 0 0 8px}
-  .card.lec-card::before{background:#93c5fd}
-  .card.lec-card.mse-card::before{background:var(--mse)}
-  .card.read-card::before{background:var(--read)}
-  .card.read-card.mse-card::before{background:var(--mse)}
-  .card-header{display:grid;grid-template-columns:90px 1fr auto;align-items:center;padding:10px 14px 10px 18px;cursor:pointer;background:transparent;border:none;width:100%;text-align:left;transition:background .12s;gap:0}
-  .card-header:hover{background:#f8f8fc}
-  .card-title{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 10px}
-  .card-arrow{font-size:9px;color:var(--muted);transition:transform .2s;display:inline-block;margin-left:2px}
-  .card-header.open .card-arrow{transform:rotate(90deg)}
-  .card-meta{font-size:10px;color:var(--muted);white-space:nowrap}
-  .badge{font-size:9px;padding:2px 7px;border-radius:20px;font-weight:600;white-space:nowrap;letter-spacing:.04em}
-  .card-body{display:none;padding:0 14px 12px 20px}
-  .card-body.open{display:block}
-  .item-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
-  .item-row:last-child{border-bottom:none}
-  .item-label{flex:1;font-size:11px;color:var(--muted);line-height:1.5}
-  .item-label a{color:var(--read);text-decoration:underline;word-break:break-all}
-  .item-duration{font-size:10px;color:var(--muted);white-space:nowrap}
+  .days-left.urgent{color:var(--c1);font-weight:700}
+  .row-delete{width:20px;height:20px;border-radius:50%;border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:13px;opacity:.4;transition:all .15s;display:flex;align-items:center;justify-content:center;}
+  .row-delete:hover{opacity:1;color:#ef4444;background:#fef2f2;}
+
   .check-btn{flex-shrink:0;width:22px;height:22px;border-radius:50%;border:2px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;color:transparent;transition:all .15s}
   .check-btn:hover{border-color:#22c55e;background:#f0fdf4;color:#22c55e}
   .check-btn.checked{border-color:#22c55e;background:#22c55e;color:#fff}
   .check-btn.checked:hover{background:#ef4444;border-color:#ef4444}
-  .card.all-done .card-title{text-decoration:line-through;color:var(--muted)}
-  .card.all-done .card-header{opacity:.5}
-  .empty-state{text-align:center;padding:40px 0;color:var(--muted);font-size:12px;}
+
+  .empty-state{text-align:center;padding:50px 20px;color:var(--muted);font-size:12px;}
+  .empty-state h3{font-family:'Syne',sans-serif;font-size:16px;color:var(--text);margin-bottom:8px;}
+
+  /* modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(15,15,26,.5);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px;}
+  .modal{background:var(--surface);border-radius:14px;max-width:480px;width:100%;max-height:85vh;overflow-y:auto;padding:24px;}
+  .modal h2{font-family:'Syne',sans-serif;font-size:18px;margin-bottom:16px;}
+  .modal-field{margin-bottom:14px;}
+  .modal-field label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;}
+  .modal-field input,.modal-field select,.modal-field textarea{width:100%;padding:9px 11px;border-radius:7px;border:1.5px solid var(--border);font-family:'DM Mono',monospace;font-size:13px;background:var(--bg);}
+  .modal-field textarea{resize:vertical;min-height:50px;}
+  .modal-actions{display:flex;gap:8px;margin-top:18px;}
+  .modal-btn{flex:1;font-family:'Syne',sans-serif;font-weight:700;font-size:12px;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;}
+  .modal-btn.primary{background:var(--text);color:#fff;border-color:var(--text);}
+  .modal-close{position:absolute;top:18px;right:18px;background:none;border:none;font-size:18px;cursor:pointer;color:var(--muted);}
+  .modal{position:relative;}
+  .file-drop{border:2px dashed var(--border);border-radius:10px;padding:24px;text-align:center;cursor:pointer;font-size:12px;color:var(--muted);transition:all .15s;}
+  .file-drop:hover{border-color:#aaa;background:#f8f8fc;}
+  .upload-result{font-size:11px;padding:10px;border-radius:8px;margin-top:10px;}
+  .upload-result.success{background:#f0fdf4;color:#16a34a;border:1.5px solid #86efac;}
+  .upload-result.error{background:#fef2f2;color:#dc2626;border:1.5px solid #fca5a5;}
+  .template-link{font-size:10px;color:var(--c3);text-decoration:underline;cursor:pointer;background:none;border:none;}
+
   @media(max-width:580px){
-    .deadline-row,.card-header{grid-template-columns:72px 1fr auto}
-    .assignment-name,.card-title{font-size:12px}
+    .deadline-row{grid-template-columns:72px 1fr auto}
+    .assignment-name{font-size:12px}
   }
 </style>
 </head>
 <body>
 <header>
-  <h1>Deadlines</h1>
-  <div class="header-sub">Summer 2026 · ECE50005 &amp; MSE 535</div>
-</header>
-<div class="controls">
-  <div class="tabs">
-    <button class="tab active-all" onclick="setClassFilter('all',this)">All</button>
-    <button class="tab" onclick="setClassFilter('ece',this)">ECE50005</button>
-    <button class="tab" onclick="setClassFilter('mse',this)">MSE 535</button>
+  <div>
+    <h1>Deadlines</h1>
+    <div class="header-sub" id="headerSub">Loading…</div>
   </div>
+  <div class="sync-status"><span class="sync-dot" id="syncDot"></span><span id="syncText">Connecting…</span></div>
+</header>
+
+<div class="semester-bar">
+  <select class="semester-select" id="semesterSelect" onchange="switchSemester(this.value)"></select>
+  <button class="icon-btn" onclick="openSemesterModal()" title="New semester">＋</button>
+  <button class="icon-btn danger" onclick="deleteCurrentSemester()" title="Delete this semester">🗑</button>
+</div>
+
+<div class="controls">
+  <div class="tabs" id="classTabs"></div>
   <label class="show-done-wrap"><input type="checkbox" id="showDone" onchange="render()"> Show completed</label>
 </div>
-<div class="filter-row">
-  <span class="filter-row-label">Type</span>
-  <button class="tab active-type" onclick="setTypeFilter('all',this)">All Types</button>
-  <button class="tab" onclick="setTypeFilter('lec',this)">📺 Lectures</button>
-  <button class="tab" onclick="setTypeFilter('read',this)">📖 Readings</button>
-  <button class="tab" onclick="setTypeFilter('assign',this)">📝 Assignments &amp; Tests</button>
+<div class="filter-row" id="typeTabs"></div>
+
+<div class="action-bar">
+  <button class="action-btn primary" onclick="openAddModal()">＋ Add Deadline</button>
+  <button class="action-btn" onclick="openUploadModal()">📤 Upload Excel/CSV</button>
+  <button class="action-btn" onclick="downloadTemplate()">⬇ Download Template</button>
 </div>
+
 <div class="stats-bar" id="statsBar"></div>
 <div class="timeline" id="timeline"></div>
+
+<div id="modalRoot"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD7gQWm12M3juHnwYEhFyBo-0tkrGnVvK8",
+  authDomain: "deadline-tracker-a4ea1.firebaseapp.com",
+  projectId: "deadline-tracker-a4ea1",
+  storageBucket: "deadline-tracker-a4ea1.firebasestorage.app",
+  messagingSenderId: "880746680551",
+  appId: "1:880746680551:web:e4f6da903329d8c2711242"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const DOC_REF = doc(db, "tracker", "main");
+
+window.__firebase = { db, doc, setDoc, getDoc, onSnapshot, DOC_REF };
+window.dispatchEvent(new Event('firebase-ready'));
+</script>
 
 <script>
 const TODAY=new Date();TODAY.setHours(0,0,0,0);
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const PALETTE=['#c0267a','#0a7a72','#2563eb','#d97706','#7c3aed','#be123c','#0891b2','#65a30d'];
+
+const TYPE_LABELS={HW:'Homework',GW:'Groupwork',TP:'Term Paper',MT:'Midterm',FINAL:'Final Exam',Q:'Quiz',EXTRA:'Extra Credit',D:'Discussion'};
+const TC={HW:'#92400e',GW:'#4c1d95',MT:'#b91c1c',FINAL:'#831843',Q:'#3730a3',D:'#1e3a8a',TP:'#064e3b',EXTRA:'#065f46'};
+const TB={HW:'#fef3c7',GW:'#ede9fe',MT:'#fee2e2',FINAL:'#fce7f3',Q:'#e0e7ff',D:'#dbeafe',TP:'#d1fae5',EXTRA:'#d1fae5'};
 
 // ── STATE ──────────────────────────────────────────────────────────────────
-let done={};
-try{done=JSON.parse(localStorage.getItem('done_v5')||'{}');}catch(e){}
+let state={ semesters:{}, currentSemester:null };
 let classFilter='all';
 let typeFilter='all';
-function saveDone(){try{localStorage.setItem('done_v5',JSON.stringify(done));}catch(e){}}
+let firebaseReady=false;
+let saveTimer=null;
 
-// ── DEADLINES ──────────────────────────────────────────────────────────────
-const deadlines=[
-  {id:'d1', date:'2026-05-24',name:'Assignment 1',type:'HW',cls:'ece'},
-  {id:'d2', date:'2026-05-31',name:'Week 1 Discussions (Lec 1 & 2)',type:'D',cls:'ece'},
-  {id:'d3', date:'2026-05-31',name:'Assignment 2',type:'HW',cls:'ece'},
-  {id:'d4', date:'2026-06-06',name:'IP Exam 1',type:'MT',cls:'ece'},
-  {id:'d5', date:'2026-06-07',name:'Assignment 3 (Team)',type:'GW',cls:'ece'},
-  {id:'d6', date:'2026-06-07',name:'Week 2 Discussion (Lec 3 & 4)',type:'D',cls:'ece'},
-  {id:'d7', date:'2026-06-14',name:'Week 3 Discussion (Lec 5 & 6)',type:'D',cls:'ece'},
-  {id:'d8', date:'2026-06-14',name:'Assignment 4',type:'HW',cls:'ece'},
-  {id:'d9', date:'2026-06-16',name:'HW1 – Interest Survey',type:'HW',cls:'mse',workWeek:'2026-06-08'},
-  {id:'d10',date:'2026-06-21',name:'Week 4 Discussion (Lec 7 & 8)',type:'D',cls:'ece'},
-  {id:'d11',date:'2026-06-21',name:'Assignment 5 (Team)',type:'GW',cls:'ece'},
-  {id:'d12',date:'2026-06-23',name:'Team Charter',type:'GW',cls:'mse',workWeek:'2026-06-15'},
-  {id:'d13',date:'2026-06-23',name:'HW2 – Case for Lean',type:'HW',cls:'mse',workWeek:'2026-06-15'},
-  {id:'d14',date:'2026-06-26',name:'Tech Check (Respondus)',type:'Q',cls:'mse'},
-  {id:'d15',date:'2026-06-27',name:'Exam 2',type:'MT',cls:'ece'},
-  {id:'d16',date:'2026-06-28',name:'Week 5 Discussion (Lec 9 & 10)',type:'D',cls:'ece'},
-  {id:'d17',date:'2026-06-28',name:'Assignment 6',type:'HW',cls:'ece'},
-  {id:'d18',date:'2026-06-30',name:'HW3 – Review',type:'HW',cls:'mse',workWeek:'2026-06-22'},
-  {id:'d19',date:'2026-07-02',name:'Midterm Quiz',type:'MT',cls:'mse'},
-  {id:'d20',date:'2026-07-05',name:'Week 6 Discussion (Lec 11 & 12)',type:'D',cls:'ece'},
-  {id:'d21',date:'2026-07-05',name:'Assignment 7',type:'HW',cls:'ece'},
-  {id:'d22',date:'2026-07-08',name:'GW1 – Case Study',type:'GW',cls:'mse',workWeek:'2026-06-29'},
-  {id:'d23',date:'2026-07-12',name:'Week 7 Discussion (Lec 13 & 14)',type:'D',cls:'ece'},
-  {id:'d24',date:'2026-07-12',name:'Assignment 8',type:'HW',cls:'ece'},
-  {id:'d25',date:'2026-07-17',name:'Term Paper',type:'TP',cls:'mse'},
-  {id:'d26',date:'2026-07-19',name:'Week 8 Discussion (Lec 15 & 16)',type:'D',cls:'ece'},
-  {id:'d27',date:'2026-07-19',name:'Assignment 9',type:'HW',cls:'ece'},
-  {id:'d28',date:'2026-07-22',name:'GW2 – Webinars',type:'GW',cls:'mse',workWeek:'2026-07-13'},
-  {id:'d29',date:'2026-07-26',name:'Week 9 Discussion (Lec 17 & 18)',type:'D',cls:'ece'},
-  {id:'d30',date:'2026-07-26',name:'Week 10 Discussion (Lec 19 & 20)',type:'D',cls:'ece'},
-  {id:'d31',date:'2026-07-26',name:'Assignment 10 (Team)',type:'GW',cls:'ece'},
-  {id:'d32',date:'2026-07-28',name:'GW3 – Peer Reviews',type:'GW',cls:'mse',workWeek:'2026-07-20'},
-  {id:'d33',date:'2026-08-04',name:'GW4 – CCM A3 Action Plan',type:'GW',cls:'mse',workWeek:'2026-07-27'},
-  {id:'d34',date:'2026-08-04',name:'Tech Check 2 (Final Respondus)',type:'Q',cls:'mse'},
-  {id:'d35',date:'2026-08-04',name:'Final Exam',type:'FINAL',cls:'ece'},
-  {id:'d36',date:'2026-08-05',name:'Extra Credit Survey',type:'EXTRA',cls:'mse'},
-  {id:'d37',date:'2026-08-05',name:'NAI Exam',type:'FINAL',cls:'ece'},
-  {id:'d38',date:'2026-08-07',name:'Final Exam',type:'FINAL',cls:'mse'},
-];
+function uid(prefix){return prefix+'_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);}
 
-// ── ECE READINGS ───────────────────────────────────────────────────────────
-const readings=[
-  {id:'rg1a',weekOf:'2026-05-18',name:'Lec 1 Readings',cls:'ece',items:[
-    {id:'ri1a1',label:'Book 1 – Pg 10 §1.1: Foundations of Patent Protection; Pg 47 §1.8: Other Patent Types; Pg 137 §4.1: Trademark Basics Intro'},
-    {id:'ri1a2',label:'Book 2 – Pg 3-4 §1.1-1.6: Concept of IP; Pg 17 §2.1-2.5: Patents; Pg 40 §2.162-2.163: Copyrights; Pg 67-68 §2.315-2.317: Trademarks'},
-  ]},
-  {id:'rg1b',weekOf:'2026-05-18',name:'Lec 2 Readings',cls:'ece',items:[
-    {id:'ri1b1',label:'Book 1 – Pg 35-37 §1.6: Patent-Eligible Inventions; Pg 42-46 §1.7: Criteria for Patenting'},
-    {id:'ri1b2',label:'Book 2 – Pg 17-21: Patentable Subject Matter, Novelty, Inventive Step'},
-  ]},
-  {id:'rg2a',weekOf:'2026-05-25',name:'Lec 3 Readings',cls:'ece',items:[
-    {id:'ri2a1',label:'Book 1 – Pg 143-144 §4.4: Four Types of Trademarks; Pg 144-148 §4.5: Subject Matter of Trademarks'},
-    {id:'ri2a2',label:'Book 2 – Pg 68-70: Definitions; Pg 70-71: Signs Which May Serve as Trademarks'},
-  ]},
-  {id:'rg2b',weekOf:'2026-05-25',name:'Lec 4 Readings',cls:'ece',items:[
-    {id:'ri2b1',label:'Book 1 – Pg 96-97 §3.1: Basics of Copyright, How to Obtain, Copyrights vs Patents'},
-    {id:'ri2b2',label:'Book 2 – Pg 41-43: Copyright Protection & Subject Matter'},
-  ]},
-  {id:'rg4a',weekOf:'2026-06-08',name:'Lec 8 Readings',cls:'ece',items:[
-    {id:'ri4a1',label:'Invention Disclosure 101',url:'https://stories.prf.org/disclosure-101/'},
-    {id:'ri4a2',label:'Book 2 – Pg 21: Disclosure of the Invention'},
-  ]},
-  {id:'rg5a',weekOf:'2026-06-15',name:'Lec 9 Readings',cls:'ece',items:[
-    {id:'ri5a1',label:'Book 1 – Pg 49-51 §1.9: The Patenting Process'},
-    {id:'ri5a2',label:'Book 2 – Pg 22-24: Drafting & Filing a Patent Application'},
-  ]},
-  {id:'rg5b',weekOf:'2026-06-15',name:'Lec 10 Readings',cls:'ece',items:[
-    {id:'ri5b1',label:'Book 2 – Pg 188-189: Types of IP Licenses: Patent Licenses'},
-  ]},
-  {id:'rg6a',weekOf:'2026-06-22',name:'Lec 11 Readings',cls:'ece',items:[
-    {id:'ri6a1',label:'Bayh-Dole Coalition',url:'https://bayhdolecoalition.org'},
-    {id:'ri6a2',label:'NIH Bayh-Dole Policy',url:'https://grants.nih.gov/policy-and-compliance/policy-topics/intellectual-property/bayh-dole'},
-  ]},
-  {id:'rg6b',weekOf:'2026-06-22',name:'Lec 12 Readings',cls:'ece',items:[
-    {id:'ri6b1',label:'"Team Players and Teamwork" – Glen M. Parker'},
-    {id:'ri6b2',label:'"Setting Teams Up for Success" – Kevin Carson & Max Isaac'},
-    {id:'ri6b3',label:'"Team Problem Solving" – Sandy Pokras'},
-  ]},
-  {id:'rg7a',weekOf:'2026-06-29',name:'Lec 13 Readings',cls:'ece',items:[
-    {id:'ri7a1',label:'Book 1 – Pg 156-159: TM Infringement & Remedies; Pg 168-180: Trade Secrets; Pg 112-115: Copyright'},
-    {id:'ri7a2',label:'Book 2 – Pg 89: TM Remedies; Pg 150-152: Trade Secrets; Pg 52-53: Copyright Remedies'},
-  ]},
-  {id:'rg7b',weekOf:'2026-06-29',name:'Lec 14 Readings',cls:'ece',items:[
-    {id:'ri7b1',label:'Book 2 – Pg 27-29, 33: Patent Infringement – Rights, Enforcement, Types, Remedies'},
-  ]},
-  {id:'rg8a',weekOf:'2026-07-06',name:'Lec 15 Readings',cls:'ece',items:[
-    {id:'ri8a1',label:'Book 1 – Pg 60-64 §2.1-2.2: Right to Enforce Patents'},
-    {id:'ri8a2',label:'Book 2 – Pg 211-213: Enforcement of Patent Rights'},
-  ]},
-  {id:'rg8b',weekOf:'2026-07-06',name:'Lec 16 Readings',cls:'ece',items:[
-    {id:'ri8b1',label:'Protecting Confidential Info Using NDAs',url:'https://www.gatekeeperhq.com/blog/protecting-confidential-information-using-ndas-with-your-vendors'},
-  ]},
-  {id:'rg9a',weekOf:'2026-07-13',name:'Lec 17 Readings',cls:'ece',items:[
-    {id:'ri9a1',label:'Escaping Innovation\'s Valley of Death',url:'https://www.patsnap.com/resources/blog/escaping-innovations-valley-of-death/'},
-  ]},
-  {id:'rg10a',weekOf:'2026-07-20',name:'Lec 19 Readings',cls:'ece',items:[
-    {id:'ri10a1',label:'Confidentiality & NDAs Explained (Bloomberg Law)',url:'https://pro.bloomberglaw.com/insights/contracts/confidentiality-and-non-disclosure-agreements-explained/'},
-    {id:'ri10a2',label:'Non-Disclosure Agreements Guide (Ironclad)',url:'https://ironcladapp.com/journal/contracts/non-disclosure-agreements/'},
-    {id:'ri10a3',label:'CDA vs NDA – What You Need to Know',url:'https://brownfirmpllc.com/cda-vs-nda-what-you-need-to-know/'},
-  ]},
-];
+function defaultState(){
+  return { semesters:{}, currentSemester:null };
+}
 
-// ── MSE READINGS ───────────────────────────────────────────────────────────
-const mseReadings=[
-  {id:'mrg1',weekOf:'2026-06-15',name:'Week 1 Readings',cls:'mse',items:[
-    {id:'mri1a',label:'MCW Ch 1 – The Machine That Changed the World'},
-    {id:'mri1b',label:'MCW Ch 2'},
-    {id:'mri1c',label:'MCW Ch 3'},
-    {id:'mri1d',label:'MCW Ch 4'},
-    {id:'mri1e',label:'MCW Ch 5'},
-    {id:'mri1f',label:'MCW Ch 6-7'},
-    {id:'mri1g',label:'DNA of TPS Supplement (Brightspace)'},
-  ]},
-  {id:'mrg2',weekOf:'2026-06-22',name:'Week 2 Readings',cls:'mse',items:[
-    {id:'mri2a',label:'TW Ch 1-2 – The Toyota Way'},
-    {id:'mri2b',label:'TW Ch 11'},
-    {id:'mri2c',label:'TW Ch 3-12'},
-  ]},
-  {id:'mrg3',weekOf:'2026-06-29',name:'Week 3 Readings (Optional)',cls:'mse',items:[
-    {id:'mri3a',label:'PPD – Principles of Product Development Flow (optional)'},
-    {id:'mri3b',label:'Lean Startup (optional)'},
-  ]},
-  {id:'mrg4',weekOf:'2026-07-06',name:'Week 4 Readings (Optional)',cls:'mse',items:[
-    {id:'mri4a',label:'LTS – Learning to See (optional)'},
-  ]},
-  {id:'mrg5',weekOf:'2026-07-13',name:'Week 5 Readings (Optional)',cls:'mse',items:[
-    {id:'mri5a',label:'A3 Supplement (optional, Brightspace)'},
-  ]},
-  {id:'mrg6',weekOf:'2026-07-20',name:'Week 6 Readings (Optional)',cls:'mse',items:[
-    {id:'mri6a',label:'VSM In Practice Supplement (optional, Brightspace)'},
-  ]},
-  {id:'mrg7',weekOf:'2026-07-27',name:'Week 7 Readings (Optional)',cls:'mse',items:[
-    {id:'mri7a',label:'Lean Career Conversations Supplement (optional, Brightspace)'},
-  ]},
-  {id:'mrg8',weekOf:'2026-08-03',name:'Week 8 Readings (Optional)',cls:'mse',items:[
-    {id:'mri8a',label:'Guest Lecture Recordings (optional, Brightspace)'},
-    {id:'mri8b',label:'Final Exam VSM Supplement (posted Aug 5, Brightspace)'},
-  ]},
-];
+function ensureSemesterShape(sem){
+  sem.classes = sem.classes || {};
+  sem.deadlines = sem.deadlines || [];
+  sem.done = sem.done || {};
+  return sem;
+}
 
-// ── ECE LECTURES ───────────────────────────────────────────────────────────
-const lecWeeks=[
-  {weekOf:'2026-05-18',label:'Week 1 — Watch before 5/31',cls:'ece',lecs:[
-    {id:'l1a',name:'Lec 1: What is IP – Basics',videos:[{id:'v1a1',t:'Patents',d:'17:37'},{id:'v1a2',t:'Trade Secrets',d:'8:10'},{id:'v1a3',t:'Know-How',d:'2:44'},{id:'v1a4',t:'Copyrights',d:'6:48'},{id:'v1a5',t:'Trademarks',d:'7:20'},{id:'v1a6',t:'Key IP Policies',d:'6:59'}]},
-    {id:'l1b',name:'Lec 2: What is a Patent?',videos:[{id:'v1b1',t:'Module 1: Course Intro',d:'17:53'},{id:'v1b2',t:'Module 2: What is a Patent?',d:'28:37'},{id:'v1b3',t:'Module 3: What is an Invention?',d:'18:19'},{id:'v1b4',t:'Module 4: Patenting Process',d:'9:53'}]},
-    {id:'l1g',name:'Guest: Gautam Meda',videos:[{id:'v1g1',t:'Guest Lecture',d:'1:17:46'}]},
-  ]},
-  {weekOf:'2026-05-25',label:'Week 2 — Watch before 6/7',cls:'ece',lecs:[
-    {id:'l2a',name:'Lec 3: What is Trademark?',videos:[{id:'v2a1',t:'Intro to Trademarks',d:'12:50'},{id:'v2a2',t:'TM Registration & Purpose',d:'5:33'},{id:'v2a3',t:'TM vs Trade Dress vs Trade Names',d:'8:57'},{id:'v2a4',t:'Selecting & Clearing a TM',d:'6:53'},{id:'v2a5',t:'TM Protection & Infringement',d:'5:43'},{id:'v2a6',t:'Care & Maintenance',d:'2:43'},{id:'v2a7',t:'Loss of TM Rights & Genericide',d:'4:00'}]},
-    {id:'l2b',name:'Lec 4: What is Copyright?',videos:[{id:'v2b1',t:'Copyright Basics',d:'11:16'},{id:'v2b2',t:'Copyright Registry',d:'3:05'},{id:'v2b3',t:'Work for Hire',d:'2:06'},{id:'v2b4',t:'Protected vs Unprotected',d:'5:50'},{id:'v2b5',t:'Rights Granted Under Copyright',d:'2:25'},{id:'v2b6',t:'Validity Term',d:'4:46'},{id:'v2b7',t:'Infringement & Fair Use',d:'~5:00'}]},
-    {id:'l2g',name:'Guest: Abhijit Karve',videos:[{id:'v2g1',t:'Guest Lecture',d:'1:21:00'}]},
-  ]},
-  {weekOf:'2026-06-01',label:'Week 3 — Watch before 6/14',cls:'ece',lecs:[
-    {id:'l3a',name:'Lec 5: Invention and Innovation',videos:[{id:'v3a1',t:'Introduction',d:'1:54'},{id:'v3a2',t:'Part 1',d:'11:35'},{id:'v3a3',t:'Part 2',d:'6:15'},{id:'v3a4',t:'Part 3',d:'7:20'},{id:'v3a5',t:'Conclusion',d:'8:19'}]},
-    {id:'l3b',name:'Lec 6: Wallpaper vs. Masterpiece',videos:[{id:'v3b1',t:'Wallpaper & Masterpiece Value',d:'12:28'},{id:'v3b2',t:'Attributes of a Masterpiece Patent',d:'13:01'},{id:'v3b3',t:'Why Not Create All Masterpieces?',d:'8:22'}]},
-    {id:'l3g',name:'Guest: DHR Sarma',videos:[{id:'v3g1',t:'Guest Lecture',d:'55:44'}]},
-  ]},
-  {weekOf:'2026-06-08',label:'Week 4 — Watch before 6/21',cls:'ece',lecs:[
-    {id:'l4a',name:'Lec 7: Where Good Ideas Come From',videos:[{id:'v4a1',t:'Ideation Intro',d:'2:02'},{id:'v4a2',t:'Part 1',d:'6:02'},{id:'v4a3',t:'Part 2',d:'11:06'},{id:'v4a4',t:'Part 3',d:'11:01'},{id:'v4a5',t:'Conclusion',d:'1:08'}]},
-    {id:'l4b',name:'Lec 8: Documenting Your Idea',videos:[{id:'v4b1',t:'What is an ID?',d:'11:32'},{id:'v4b2',t:'ID Writing Tips',d:'11:02'},{id:'v4b3',t:'ID Writing Steps',d:'5:18'},{id:'v4b4',t:'Technology Assessment Panel (TAP)',d:'13:40'}]},
-    {id:'l4g',name:'Guest: Terry Taber',videos:[{id:'v4g1',t:'Guest Lecture',d:'2:46:20'}]},
-  ]},
-  {weekOf:'2026-06-15',label:'Week 5 — Watch before 6/28',cls:'ece',lecs:[
-    {id:'l5a',name:'Lec 9: How a Patent is Structured',videos:[{id:'v5a1',t:'How is a Patent Structured?',d:'24:38'},{id:'v5a2',t:'Content Details of a US Patent',d:'15:43'},{id:'v5a3',t:'Corporate Incentives for IP',d:'11:00'}]},
-    {id:'l5b',name:'Lec 10: IP Value Creation, Risks & Counter Measures',videos:[{id:'v5b1',t:'What are Licenses & Assignments?',d:'16:13'},{id:'v5b2',t:'Processes to Leverage Value Creation',d:'20:04'},{id:'v5b3',t:'Risks & How Corporations Deal With Them',d:'12:41'}]},
-    {id:'l5g',name:'Guest: Prith Banerjee',videos:[{id:'v5g1',t:'Guest Lecture',d:'57:59'}]},
-  ]},
-  {weekOf:'2026-06-22',label:'Week 6 — Watch before 7/5',cls:'ece',lecs:[
-    {id:'l6a',name:'Lec 11: IP During Collaborations',videos:[{id:'v6a1',t:'Contrasting Missions & Cultures',d:'21:24'},{id:'v6a2',t:'Conflicting Values – Common Interest',d:'6:43'},{id:'v6a3',t:'Bayh-Dole Act',d:'8:55'},{id:'v6a4',t:'Potential Distractions',d:'4:31'},{id:'v6a5',t:'Ways to Avoid Problems',d:'4:43'}]},
-    {id:'l6b',name:'Lec 12: Team Empowerment & IP Commercialization',videos:[{id:'v6b1',t:'Teams Collaborative Concept',d:'18:01'},{id:'v6b2',t:'Addressing Business Problems via Teams',d:'16:06'},{id:'v6b3',t:'Personal Leadership Examples',d:'2:02'},{id:'v6b4',t:'Creating Collaborative Team Environment',d:'16:51'},{id:'v6b5',t:'Avoiding Competitive Team Environment',d:'2:14'}]},
-    {id:'l6g',name:'Guest: Utpal Mangla',videos:[{id:'v6g1',t:'Guest Lecture',d:'1:05:51'}]},
-  ]},
-  {weekOf:'2026-06-29',label:'Week 7 — Watch before 7/12',cls:'ece',lecs:[
-    {id:'l7a',name:'Lec 13: IP Infringement (Modules 1–4)',videos:[{id:'v7a1',t:'TM, Service Marks, Trade Dresses',d:'14:04'},{id:'v7a2',t:'TM Infringement',d:'4:50'},{id:'v7a3',t:'TM Remedies',d:'4:26'},{id:'v7a4',t:'Trade Secrets',d:'5:32'},{id:'v7a5',t:'Misappropriation',d:'3:09'},{id:'v7a6',t:'Trade Secret Remedies',d:'2:09'},{id:'v7a7',t:'Copyright Basics, Infringement & Remedies',d:'8:22'},{id:'v7a8',t:'Practical IP Enforcement',d:'4:15'},{id:'v7a9',t:'Patent Enforcement',d:'7:10'}]},
-    {id:'l7b',name:'Lec 14: IP Infringement (Modules 5–7)',videos:[{id:'v7b1',t:'Utility Patent Infringement & Remedies',d:'24:07'},{id:'v7b2',t:'Design Patent Infringement & Remedies',d:'7:14'},{id:'v7b3',t:'Practical IP Enforcement',d:'6:45'},{id:'v7b4',t:'Patent Enforcement',d:'9:18'}]},
-    {id:'l7g',name:'Guest: Jim Spohrer',videos:[{id:'v7g1',t:'Guest Lecture',d:'1:21:00'}]},
-  ]},
-  {weekOf:'2026-07-06',label:'Week 8 — Watch before 7/19',cls:'ece',lecs:[
-    {id:'l8a',name:'Lec 15: Enforcing Patents for Fun and Profit',videos:[{id:'v8a1',t:'Patent Enforcement: Proving Infringement & Remedies',d:'21:21'},{id:'v8a2',t:'Patent Enforcement: US & Outside US',d:'8:45'},{id:'v8a3',t:'Building a Business Case & Enforcement Strategy',d:'14:50'}]},
-    {id:'l8b',name:'Lec 16: Addressing Partner Data Security',videos:[{id:'v8b1',t:'Addressing Partner Data Security',d:'18:59'},{id:'v8b2',t:'Processes for Receiving Confidential Info',d:'10:11'},{id:'v8b3',t:'Role of a Gatekeeper',d:'13:01'}]},
-    {id:'l8g',name:'Guest: Babak Ziaie',videos:[{id:'v8g1',t:'Guest Lecture (Webex)',d:'~60:00'}]},
-  ]},
-  {weekOf:'2026-07-13',label:'Week 9 — Watch before 7/26',cls:'ece',lecs:[
-    {id:'l9a',name:'Lec 17: Developing Enablers for IP Generation',videos:[{id:'v9a1',t:'Global Trends for R&D Investment',d:'27:14'},{id:'v9a2',t:'Valley of Death for IP',d:'14:14'}]},
-    {id:'l9b',name:'Lec 18: Enablers While Addressing Barriers for IP',videos:[{id:'v9b1',t:'Crossing the Valley of Death',d:'43:24'},{id:'v9b2',t:'Boundary Spanners & Soft Skills',d:'8:30'}]},
-    {id:'l9g',name:'Guest: Cara Putnam',videos:[{id:'v9g1',t:'Guest Lecture',d:'1:00:54'}]},
-  ]},
-  {weekOf:'2026-07-20',label:'Week 10 — Watch before 7/26',cls:'ece',lecs:[
-    {id:'l10a',name:'Lec 19: Contracts and IP (Modules 1–3)',videos:[{id:'v10a1',t:'IP Life Cycle Stages',d:'4:18'},{id:'v10a2',t:'Agreements with Confidentiality Terms',d:'13:32'},{id:'v10a3',t:'Agreements for Third Party Engagement',d:'3:36'}]},
-    {id:'l10b',name:'Lec 20: Contracts and IP (Modules 4–5)',videos:[{id:'v10b1',t:'Agreements for Sponsored Research / M&A',d:'24:21'},{id:'v10b2',t:'Contract Terms for Indemnification',d:'8:39'}]},
-    {id:'l10g',name:'Guest: Nicole Reinke',videos:[{id:'v10g1',t:'Guest Lecture',d:'1:01:02'}]},
-  ]},
-];
+function classColor(semester, classCode){
+  const sem=state.semesters[semester];
+  if(!sem)return '#999';
+  const codes=Object.keys(sem.classes);
+  const idx=codes.indexOf(classCode);
+  return PALETTE[idx>=0?idx%PALETTE.length:0];
+}
 
-// ── MSE LECTURES ───────────────────────────────────────────────────────────
-const mseLecWeeks=[
-  {weekOf:'2026-06-08',label:'MSE Week 1 Lectures',cls:'mse',lecs:[
-    {id:'ml1a',name:'L1: Introduction',videos:[{id:'mv1a',t:'Introduction',d:''}]},
-    {id:'ml1b',name:'L2: Lean Practitioner Case Study',videos:[{id:'mv1b',t:'Lean Practitioner Case Study',d:''}]},
-    {id:'ml1c',name:'L3: Lean Context',videos:[{id:'mv1c',t:'Lean Context',d:''}]},
-    {id:'ml1d',name:'L4: Mass Production',videos:[{id:'mv1d',t:'Mass Production',d:''}]},
-    {id:'ml1e',name:'L5: Lean Production',videos:[{id:'mv1e',t:'Lean Production',d:''}]},
-    {id:'ml1f',name:'L6: Running the Factory',videos:[{id:'mv1f',t:'Running the Factory',d:''}]},
-    {id:'ml1g',name:'L7: Designing the Car',videos:[{id:'mv1g',t:'Designing the Car',d:''}]},
-    {id:'ml1h',name:'L8: Suppliers and Customers',videos:[{id:'mv1h',t:'Suppliers and Customers',d:''}]},
-    {id:'ml1i',name:'L9: Decoding DNA of TPS',videos:[{id:'mv1i',t:'Decoding DNA of TPS',d:''}]},
-    {id:'ml1j',name:'L10: Communication – Term Papers & Webinars',videos:[{id:'mv1j',t:'Communication: Term Papers & Webinars',d:''}]},
-  ]},
-  {weekOf:'2026-06-15',label:'MSE Week 2 Lectures',cls:'mse',lecs:[
-    {id:'ml2a',name:'L11: Manufacturing as a Strategy',videos:[{id:'mv2a',t:'Manufacturing as a Strategy',d:''}]},
-    {id:'ml2b',name:'L12: Quality Foundation',videos:[{id:'mv2b',t:'Quality Foundation',d:''}]},
-    {id:'ml2c',name:'L13: TPS House, Types of Waste',videos:[{id:'mv2c',t:'TPS House – Types of Waste',d:''}]},
-    {id:'ml2d',name:'L14: TPS House, Eliminating Waste',videos:[{id:'mv2d',t:'TPS House – Eliminating Waste (toast video)',d:''}]},
-    {id:'ml2e',name:'L15: Culture Part 1',videos:[{id:'mv2e',t:'Culture Part 1',d:''}]},
-    {id:'ml2f',name:'L16: Culture Part 2',videos:[{id:'mv2f',t:'Culture Part 2',d:''}]},
-    {id:'ml2g',name:'L17: Continuous Flow',videos:[{id:'mv2g',t:'Continuous Flow',d:''}]},
-    {id:'ml2h',name:'L18: Pull Systems',videos:[{id:'mv2h',t:'Pull Systems',d:''}]},
-    {id:'ml2i',name:'L19: Leveling',videos:[{id:'mv2i',t:'Leveling',d:''}]},
-    {id:'ml2j',name:'L20: Lean Tools – 5S',videos:[{id:'mv2j',t:'Lean Tools: 5S',d:''}]},
-    {id:'ml2k',name:'L21: Lean Tools – Visual Management',videos:[{id:'mv2k',t:'Lean Tools: Visual Management',d:''}]},
-    {id:'ml2l',name:'L22: Lean Tools – Standard Work',videos:[{id:'mv2l',t:'Lean Tools: Standard Work',d:''}]},
-  ]},
-  {weekOf:'2026-06-22',label:'MSE Week 3 Lectures',cls:'mse',lecs:[
-    {id:'ml3a',name:'L23: VSM and GW1 Preview',videos:[{id:'mv3a',t:'VSM and GW1 Preview',d:''}]},
-    {id:'ml3b',name:'L24: Lean Product Development',videos:[{id:'mv3b',t:'Lean Product Development',d:''}]},
-    {id:'ml3c',name:'L25: Lean Startup',videos:[{id:'mv3c',t:'Lean Startup',d:''}]},
-    {id:'ml3d',name:'L26: Midterm Review',videos:[{id:'mv3d',t:'Midterm Review',d:''}]},
-  ]},
-  {weekOf:'2026-06-29',label:'MSE Week 4 Lectures',cls:'mse',lecs:[
-    {id:'ml4a',name:'L27: VSM – Getting Started, GW2 Setup',videos:[{id:'mv4a',t:'VSM – Getting Started',d:''}]},
-    {id:'ml4b',name:'L28: VSM – Current State, Acme Case Study',videos:[{id:'mv4b',t:'VSM – Current State (Acme)',d:''}]},
-    {id:'ml4c',name:'L29: VSM – Lean Value Stream, FS Guidelines',videos:[{id:'mv4c',t:'VSM – Lean Value Stream & FS Guidelines',d:''}]},
-    {id:'ml4d',name:'L30: VSM Future State Part 1',videos:[{id:'mv4d',t:'VSM Future State Part 1 – Acme & GW2',d:''}]},
-    {id:'ml4e',name:'L31: VSM Future State Part 2',videos:[{id:'mv4e',t:'VSM Future State Part 2 – Acme & GW2',d:''}]},
-  ]},
-  {weekOf:'2026-07-06',label:'MSE Week 5 Lectures',cls:'mse',lecs:[
-    {id:'ml5a',name:'L32: A3 Thinking, FS VSM Action Plan',videos:[{id:'mv5a',t:'A3 Thinking & FS VSM Action Plan',d:''}]},
-  ]},
-  {weekOf:'2026-07-13',label:'MSE Week 6 Lectures',cls:'mse',lecs:[
-    {id:'ml6a',name:'L33: CCM Future State Options',videos:[{id:'mv6a',t:'CCM Future State Options (posted Jul 24)',d:''}]},
-  ]},
-  {weekOf:'2026-07-27',label:'MSE Week 8 Lectures',cls:'mse',lecs:[
-    {id:'ml8a',name:'L34: Final Review',videos:[{id:'mv8a',t:'Final Review',d:''}]},
-  ]},
-];
+// ── FIREBASE SYNC ──────────────────────────────────────────────────────────
+let unsubscribe=null;
+window.addEventListener('firebase-ready', async ()=>{
+  firebaseReady=true;
+  const {DOC_REF, getDoc, onSnapshot}=window.__firebase;
+  setSyncStatus('syncing','Syncing…');
+  try{
+    const snap=await getDoc(DOC_REF);
+    if(snap.exists()){
+      const remote=snap.data();
+      if(remote.payload){
+        state=JSON.parse(remote.payload);
+      }
+    }
+  }catch(e){
+    console.error('Firebase load error',e);
+  }
+  if(!state.currentSemester || !Object.keys(state.semesters).length){
+    seedDefaultSemester();
+  }
+  setSyncStatus('connected','Synced');
+  initUI();
+
+  // listen for remote changes
+  unsubscribe = onSnapshot(DOC_REF, (snap)=>{
+    if(snap.exists() && snap.data().payload){
+      const remote=JSON.parse(snap.data().payload);
+      // only apply if it's a different write (avoid loop) - simple approach: just merge in
+      state=remote;
+      if(!state.semesters[state.currentSemester]) state.currentSemester=Object.keys(state.semesters)[0]||null;
+      renderSemesterSelect();
+      renderClassTabs();
+      render();
+    }
+  });
+});
+
+function setSyncStatus(cls,text){
+  const dot=document.getElementById('syncDot');
+  const txt=document.getElementById('syncText');
+  dot.className='sync-dot '+cls;
+  txt.textContent=text;
+}
+
+function saveToFirebase(){
+  if(!firebaseReady)return;
+  setSyncStatus('syncing','Saving…');
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async ()=>{
+    try{
+      const {DOC_REF,setDoc}=window.__firebase;
+      await setDoc(DOC_REF,{payload:JSON.stringify(state),updatedAt:Date.now()});
+      setSyncStatus('connected','Synced');
+    }catch(e){
+      console.error('Firebase save error',e);
+      setSyncStatus('','Save failed — retrying');
+    }
+  },600);
+}
+
+function seedDefaultSemester(){
+  const semId='Summer 2026';
+  state.semesters[semId]=ensureSemesterShape({
+    classes:{'ECE50005':'Intellectual Property','MSE 535':'Lean Manufacturing'},
+    deadlines:[],
+    done:{}
+  });
+  state.currentSemester=semId;
+}
+
+// ── INIT UI ────────────────────────────────────────────────────────────────
+function initUI(){
+  renderSemesterSelect();
+  renderClassTabs();
+  renderTypeTabs();
+  render();
+}
+
+function renderSemesterSelect(){
+  const sel=document.getElementById('semesterSelect');
+  sel.innerHTML='';
+  Object.keys(state.semesters).forEach(name=>{
+    const opt=document.createElement('option');
+    opt.value=name;opt.textContent=name;
+    if(name===state.currentSemester)opt.selected=true;
+    sel.appendChild(opt);
+  });
+  document.getElementById('headerSub').textContent=state.currentSemester || 'No semester selected';
+}
+
+function switchSemester(name){
+  state.currentSemester=name;
+  classFilter='all';
+  renderClassTabs();
+  document.getElementById('headerSub').textContent=name;
+  render();
+  saveToFirebase();
+}
+
+function currentSem(){ return state.semesters[state.currentSemester]; }
+
+// ── CLASS / TYPE TABS ──────────────────────────────────────────────────────
+function renderClassTabs(){
+  const sem=currentSem();
+  const wrap=document.getElementById('classTabs');
+  wrap.innerHTML='';
+  const allBtn=document.createElement('button');
+  allBtn.className='tab active-all';
+  allBtn.textContent='All';
+  allBtn.onclick=()=>setClassFilter('all',allBtn);
+  wrap.appendChild(allBtn);
+  if(sem){
+    Object.keys(sem.classes).forEach((code,i)=>{
+      const btn=document.createElement('button');
+      btn.className='tab';
+      btn.textContent=code;
+      btn.style.setProperty('--row-color',PALETTE[i%PALETTE.length]);
+      btn.onclick=()=>setClassFilter(code,btn);
+      wrap.appendChild(btn);
+    });
+  }
+}
+
+function setClassFilter(f,btn){
+  classFilter=f;
+  document.querySelectorAll('#classTabs .tab').forEach(t=>{t.className='tab';t.style.background='';t.style.color='';t.style.borderColor='';});
+  if(f==='all'){btn.classList.add('active-all');}
+  else{
+    const color=btn.style.getPropertyValue('--row-color')||'#374151';
+    btn.style.background=color;btn.style.color='#fff';btn.style.borderColor=color;
+  }
+  render();
+}
+
+function renderTypeTabs(){
+  const wrap=document.getElementById('typeTabs');
+  wrap.innerHTML=`<span class="filter-row-label">Type</span>`;
+  const types=[['all','All Types'],['HW','📝 Homework'],['GW','👥 Groupwork'],['MT','📐 Midterms'],['FINAL','🎓 Finals'],['Q','❓ Quizzes'],['TP','📄 Term Papers'],['D','💬 Discussions'],['EXTRA','⭐ Extra Credit']];
+  types.forEach(([val,label])=>{
+    const btn=document.createElement('button');
+    btn.className='tab'+(val==='all'?' active-type':'');
+    btn.textContent=label;
+    btn.onclick=()=>setTypeFilter(val,btn);
+    wrap.appendChild(btn);
+  });
+}
+
+function setTypeFilter(f,btn){
+  typeFilter=f;
+  document.querySelectorAll('#typeTabs .tab').forEach(t=>t.className='tab');
+  btn.classList.add('active-type');
+  render();
+}
 
 // ── HELPERS ────────────────────────────────────────────────────────────────
 function daysFrom(s){return Math.round((new Date(s+'T00:00:00')-TODAY)/86400000)}
 function getWeekKey(s){const d=new Date(s+'T00:00:00'),day=d.getDay(),m=new Date(d);m.setDate(d.getDate()-(day===0?6:day-1));return m.toISOString().slice(0,10)}
 function weekLabel(k){const d=new Date(k+'T00:00:00'),e=new Date(d);e.setDate(d.getDate()+6);return`${MONTHS[d.getMonth()]} ${d.getDate()} – ${MONTHS[e.getMonth()]} ${e.getDate()}`}
 function isCurrentWeek(k){const s=new Date(k+'T00:00:00'),e=new Date(s);e.setDate(s.getDate()+6);return TODAY>=s&&TODAY<=e}
-const TC={HW:'#92400e',GW:'#4c1d95',MT:'#b91c1c',FINAL:'#831843',Q:'#3730a3',D:'#1e3a8a',TP:'#064e3b',EXTRA:'#065f46'};
-const TB={HW:'#fef3c7',GW:'#ede9fe',MT:'#fee2e2',FINAL:'#fce7f3',Q:'#e0e7ff',D:'#dbeafe',TP:'#d1fae5',EXTRA:'#d1fae5'};
 
-function mkWeekLabel(wk){
-  const el=document.createElement('div');
-  el.className='week-label'+(isCurrentWeek(wk)?' current-week':'');
-  el.innerHTML=weekLabel(wk)+(isCurrentWeek(wk)?' <span class="now-badge">THIS WEEK</span>':'');
-  return el;
+function parseFlexibleDate(val){
+  // handles "Sunday, May 24, 2026" or "2026-05-24" or Excel serial
+  if(typeof val==='number'){
+    const d=new Date(Math.round((val-25569)*86400*1000));
+    return d.toISOString().slice(0,10);
+  }
+  if(typeof val==='string'){
+    const cleaned=val.replace(/^[A-Za-z]+,\s*/,'').trim();
+    const d=new Date(cleaned);
+    if(!isNaN(d))return d.toISOString().slice(0,10);
+  }
+  return null;
 }
 
+// ── DEADLINE ROW ───────────────────────────────────────────────────────────
 function checkBtn(id){
+  const sem=currentSem();
   const btn=document.createElement('button');
-  btn.className='check-btn'+(done[id]?' checked':'');
-  btn.setAttribute('data-id',id);
-  btn.title=done[id]?'Mark incomplete':'Mark done';
+  btn.className='check-btn'+(sem.done[id]?' checked':'');
+  btn.title=sem.done[id]?'Mark incomplete':'Mark done';
   btn.textContent='✓';
   btn.onclick=ev=>{
-    ev.stopPropagation();
-    ev.preventDefault();
-    done[id]=!done[id];
-    saveDone();
-    btn.classList.toggle('checked',!!done[id]);
-    btn.title=done[id]?'Mark incomplete':'Mark done';
-    const card=btn.closest('.card');
-    if(card){
-      const btns=[...card.querySelectorAll('.check-btn')];
-      const allChecked=btns.every(b=>b.classList.contains('checked'));
-      card.classList.toggle('all-done',allChecked);
-      const meta=card.querySelector('.card-meta');
-      if(meta&&meta.textContent.includes('done')){
-        meta.textContent=`${btns.filter(b=>b.classList.contains('checked')).length}/${btns.length} done`;
-      }
-    }
+    ev.stopPropagation();ev.preventDefault();
+    sem.done[id]=!sem.done[id];
+    btn.classList.toggle('checked',!!sem.done[id]);
+    btn.title=sem.done[id]?'Mark incomplete':'Mark done';
     updateStats();
+    saveToFirebase();
   };
   btn.onmousedown=ev=>ev.stopPropagation();
   return btn;
 }
 
-// ── DEADLINE ROW ───────────────────────────────────────────────────────────
 function renderDeadlineRow(item,tl){
+  const sem=currentSem();
   const diff=daysFrom(item.date),d=new Date(item.date+'T00:00:00');
   let dt='',dc='';
   if(diff<0)dt='past';
@@ -433,187 +413,312 @@ function renderDeadlineRow(item,tl){
   else if(diff===1){dt='tomorrow';dc='urgent';}
   else if(diff<=7){dt=diff+'d left';dc='soon';}
   else dt=diff+'d';
-  const isDone=!!done[item.id];
+  const isDone=!!sem.done[item.id];
+  const color=classColor(state.currentSemester,item.cls);
   const row=document.createElement('div');
-  row.className=`deadline-row ${item.cls}`+(isDone?' done-row':'')+(diff>=0&&diff<=3&&!isDone?' urgent-row':'');
+  row.className='deadline-row'+(isDone?' done-row':'')+(diff>=0&&diff<=3&&!isDone?' urgent-row':'');
+  row.style.setProperty('--row-color',color);
   row.innerHTML=`
     <div class="date-col"><div class="day-name">${DAYS[d.getDay()]}</div><div class="day-num">${MONTHS[d.getMonth()]} ${d.getDate()}</div></div>
     <div class="main-col">
       <span class="assignment-name">${item.name}</span>
-      <span class="class-badge ${item.cls}">${item.cls==='ece'?'ECE50005':'MSE 535'}</span>
-      <span class="type-pill" style="background:${TB[item.type]||'#f3f4f6'};color:${TC[item.type]||'#374151'};border:1px solid ${TC[item.type]||'#374151'}40">${item.type}</span>
+      <span class="class-badge" style="background:${color}15;color:${color};border:1px solid ${color}40">${item.cls}</span>
+      <span class="type-pill" style="background:${TB[item.type]||'#f3f4f6'};color:${TC[item.type]||'#374151'};border:1px solid ${TC[item.type]||'#374151'}40">${TYPE_LABELS[item.type]||item.type}</span>
       ${item.workWeek?`<span class="type-pill" style="background:#fef9c3;color:#854d0e;border:1px solid #854d0e40">due ${MONTHS[d.getMonth()]} ${d.getDate()}</span>`:''}
     </div>
     <div class="right-col"><div class="days-left ${dc}">${dt}</div></div>`;
-  const cb=checkBtn(item.id);
-  cb.onclick=ev=>{
+  const rightCol=row.querySelector('.right-col');
+  rightCol.appendChild(checkBtn(item.id));
+  const delBtn=document.createElement('button');
+  delBtn.className='row-delete';
+  delBtn.textContent='✕';
+  delBtn.title='Delete';
+  delBtn.onclick=ev=>{
     ev.stopPropagation();
-    done[item.id]=!done[item.id];
-    saveDone();
-    cb.classList.toggle('checked',!!done[item.id]);
-    row.classList.toggle('done-row',!!done[item.id]);
-    row.querySelector('.assignment-name').style.textDecoration=done[item.id]?'line-through':'';
-    updateStats();
+    if(confirm(`Delete "${item.name}"?`)){
+      sem.deadlines=sem.deadlines.filter(x=>x.id!==item.id);
+      delete sem.done[item.id];
+      render();
+      saveToFirebase();
+    }
   };
-  row.querySelector('.right-col').appendChild(cb);
+  rightCol.appendChild(delBtn);
   tl.appendChild(row);
-}
-
-// ── CARD RENDERER ──────────────────────────────────────────────────────────
-function renderCard(cfg,tl){
-  const isMse=cfg.cls==='mse';
-  const isRead=cfg.type==='read';
-  const allDone=cfg.items.every(i=>!!done[i.id]);
-  const accentColor=isMse?'var(--mse)':isRead?'var(--read)':'#93c5fd';
-  const badgeBg=isMse?'var(--mse-dim)':isRead?'var(--read-dim)':'var(--lec-dim)';
-  const badgeColor=isMse?'var(--mse)':isRead?'var(--read)':'var(--lec)';
-  const badgeBorder=isMse?'#0a7a7230':isRead?'#7c3aed30':'#1d4b6e30';
-  const typeLabel=isRead?'Reading':'Lecture';
-
-  const card=document.createElement('div');
-  card.className='card '+(isRead?'read-card':'lec-card')+(isMse?' mse-card':'')+(allDone?' all-done':'');
-
-  const hdr=document.createElement('button');
-  hdr.className='card-header';
-  hdr.innerHTML=`
-    <div class="date-col"><div class="day-name" style="color:${accentColor}">${typeLabel}</div></div>
-    <div class="card-title">
-      ${cfg.name}
-      <span class="badge" style="background:${badgeBg};color:${badgeColor};border:1px solid ${badgeBorder}">${isMse?'MSE 535':'ECE50005'}</span>
-      <span class="card-arrow">▶</span>
-    </div>
-    <div class="card-meta">${isRead?`${cfg.items.filter(i=>done[i.id]).length}/${cfg.items.length} done`:cfg.duration||''}</div>`;
-
-  const body=document.createElement('div');
-  body.className='card-body';
-
-  cfg.items.forEach((item,i)=>{
-    const row=document.createElement('div');
-    row.className='item-row';
-    const lbl=document.createElement('div');
-    lbl.className='item-label';
-    if(isRead){
-      lbl.innerHTML=item.url?`🔗 <a href="${item.url}" target="_blank" rel="noopener">${item.label}</a>`:`📖 ${item.label}`;
-      row.appendChild(lbl);
-      row.appendChild(checkBtn(item.id));
-    } else {
-      lbl.innerHTML=`<strong>Video ${i+1}</strong> — ${item.t}`;
-      row.appendChild(lbl);
-      if(item.d){const dur=document.createElement('div');dur.className='item-duration';dur.textContent=item.d;row.appendChild(dur);}
-      row.appendChild(checkBtn(item.id));
-    }
-    body.appendChild(row);
-  });
-
-  hdr.onclick=ev=>{
-    if(!ev.target.closest('.check-btn')){
-      hdr.classList.toggle('open');
-      body.classList.toggle('open');
-    }
-  };
-  card.appendChild(hdr);
-  card.appendChild(body);
-  tl.appendChild(card);
-}
-
-function renderReadingCard(r,tl){renderCard({...r,type:'read',items:r.items},tl);}
-function renderLecCard(lec,tl){
-  const totalMins=lec.videos.reduce((s,v)=>{
-    if(!v.d)return s;
-    const p=v.d.replace('~','').split(':').map(Number);
-    return s+(p.length===3?p[0]*60+p[1]:isNaN(p[0])?0:p[0]);
-  },0);
-  const duration=totalMins===0?'':totalMins>=60?`${Math.floor(totalMins/60)}h ${totalMins%60}m`:`${totalMins}m`;
-  renderCard({...lec,type:'lec',items:lec.videos,duration},tl);
 }
 
 // ── MAIN RENDER ────────────────────────────────────────────────────────────
 function render(){
-  const showDone=document.getElementById('showDone').checked;
+  const sem=currentSem();
   const tl=document.getElementById('timeline');
   tl.innerHTML='';
-
-  const showDl=typeFilter==='all'||typeFilter==='assign';
-  const showRd=typeFilter==='all'||typeFilter==='read';
-  const showLec=typeFilter==='all'||typeFilter==='lec';
-
-  const weeks={};
-  const addWk=k=>{if(!weeks[k])weeks[k]={dl:[],rd:[],lec:[]};};
-
-  if(showDl){
-    deadlines.filter(d=>classFilter==='all'||d.cls===classFilter).forEach(d=>{
-      const k=getWeekKey(d.workWeek||d.date);addWk(k);weeks[k].dl.push(d);
-    });
+  if(!sem){
+    tl.innerHTML='<div class="empty-state"><h3>No semester yet</h3>Create one to get started.</div>';
+    updateStats();
+    return;
   }
-  if(showRd){
-    if(classFilter!=='mse')readings.forEach(r=>{addWk(r.weekOf);weeks[r.weekOf].rd.push(r);});
-    if(classFilter!=='ece')mseReadings.forEach(r=>{addWk(r.weekOf);weeks[r.weekOf].rd.push(r);});
-  }
-  if(showLec){
-    if(classFilter!=='mse')lecWeeks.forEach(lw=>lw.lecs.forEach(l=>{addWk(lw.weekOf);weeks[lw.weekOf].lec.push({...l,cls:'ece'});}));
-    if(classFilter!=='ece')mseLecWeeks.forEach(lw=>lw.lecs.forEach(l=>{addWk(lw.weekOf);weeks[lw.weekOf].lec.push({...l,cls:'mse'});}));
-  }
+  const showDone=document.getElementById('showDone').checked;
 
-  const weekKeys=Object.keys(weeks).sort();
-  if(!weekKeys.length){
-    tl.innerHTML='<div class="empty-state">Nothing matches this filter combination.</div>';
+  let items=sem.deadlines.filter(d=>classFilter==='all'||d.cls===classFilter);
+  if(typeFilter!=='all') items=items.filter(d=>d.type===typeFilter);
+  items=items.filter(d=>showDone||!sem.done[d.id]);
+
+  if(!sem.deadlines.length){
+    tl.innerHTML=`<div class="empty-state"><h3>No deadlines yet</h3>Add one manually or upload your Excel/CSV template.</div>`;
+    updateStats();
+    return;
+  }
+  if(!items.length){
+    tl.innerHTML=`<div class="empty-state">Nothing matches this filter combination.</div>`;
     updateStats();
     return;
   }
 
-  let anyRendered=false;
-  weekKeys.forEach(wk=>{
-    const{dl,rd,lec}=weeks[wk];
-    const dlV=dl.filter(d=>showDone||!done[d.id]);
-    const rdV=rd.filter(r=>showDone||!r.items.every(i=>done[i.id]));
-    const lecV=lec.filter(l=>showDone||!l.videos.every(v=>done[v.id]));
-    if(!dlV.length&&!rdV.length&&!lecV.length)return;
-    anyRendered=true;
-    tl.appendChild(mkWeekLabel(wk));
-    dlV.forEach(d=>renderDeadlineRow(d,tl));
-    rdV.forEach(r=>renderReadingCard(r,tl));
-    lecV.forEach(l=>renderLecCard(l,tl));
+  const weeks={};
+  items.forEach(d=>{
+    const k=getWeekKey(d.workWeek||d.date);
+    if(!weeks[k])weeks[k]=[];
+    weeks[k].push(d);
   });
-  if(!anyRendered){
-    tl.innerHTML='<div class="empty-state">Nothing matches this filter combination.</div>';
-  }
+
+  Object.keys(weeks).sort().forEach(wk=>{
+    const el=document.createElement('div');
+    el.className='week-label'+(isCurrentWeek(wk)?' current-week':'');
+    el.innerHTML=weekLabel(wk)+(isCurrentWeek(wk)?' <span class="now-badge">THIS WEEK</span>':'');
+    tl.appendChild(el);
+    weeks[wk].sort((a,b)=>a.date.localeCompare(b.date)).forEach(d=>renderDeadlineRow(d,tl));
+  });
   updateStats();
 }
 
 function updateStats(){
   const sb=document.getElementById('statsBar');
-  if(!sb)return;
-  const upcoming=deadlines.filter(d=>daysFrom(d.date)>=0&&!done[d.id]);
+  const sem=currentSem();
+  if(!sem){sb.innerHTML='';return;}
+  const upcoming=sem.deadlines.filter(d=>daysFrom(d.date)>=0 && !sem.done[d.id]);
   const thisWeek=upcoming.filter(d=>daysFrom(d.date)<=7);
   const exams=upcoming.filter(d=>d.type==='MT'||d.type==='FINAL');
-  const allVids=[...lecWeeks,...mseLecWeeks].flatMap(w=>w.lecs.flatMap(l=>l.videos));
-  const allItems=[...readings,...mseReadings].flatMap(r=>r.items);
-  const nextUp=upcoming[0];
+  const doneCount=sem.deadlines.filter(d=>sem.done[d.id]).length;
+  const nextUp=[...upcoming].sort((a,b)=>a.date.localeCompare(b.date))[0];
   sb.innerHTML=`
     <div class="stat-card"><div class="stat-num">${upcoming.length}</div><div class="stat-label">Remaining</div></div>
-    <div class="stat-card"><div class="stat-num" style="color:var(--ece)">${thisWeek.length}</div><div class="stat-label">This Week</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--c1)">${thisWeek.length}</div><div class="stat-label">This Week</div></div>
     <div class="stat-card"><div class="stat-num" style="color:#b91c1c">${exams.length}</div><div class="stat-label">Exams Left</div></div>
-    <div class="stat-card"><div class="stat-num" style="color:var(--lec)">${allVids.filter(v=>done[v.id]).length}/${allVids.length}</div><div class="stat-label">Videos Done</div></div>
-    <div class="stat-card"><div class="stat-num" style="color:var(--read)">${allItems.filter(i=>done[i.id]).length}/${allItems.length}</div><div class="stat-label">Readings Done</div></div>
-    ${nextUp?`<div class="stat-card" style="grid-column:span 2"><div class="stat-num" style="font-size:14px;font-weight:700;letter-spacing:-0.3px;color:var(--mse)">${nextUp.name}</div><div class="stat-label">Up Next · ${daysFrom(nextUp.date)}d away</div></div>`:''}
+    <div class="stat-card"><div class="stat-num" style="color:var(--green)">${doneCount}/${sem.deadlines.length}</div><div class="stat-label">Completed</div></div>
+    ${nextUp?`<div class="stat-card" style="grid-column:span 2"><div class="stat-num" style="font-size:14px;font-weight:700;letter-spacing:-0.3px;color:var(--c2)">${nextUp.name}</div><div class="stat-label">Up Next · ${daysFrom(nextUp.date)}d away</div></div>`:''}
   `;
 }
 
-function setClassFilter(f,btn){
-  classFilter=f;
-  document.querySelectorAll('.controls .tab').forEach(t=>t.className='tab');
-  btn.classList.add('active-'+f);
-  render();
+// ── MODALS ─────────────────────────────────────────────────────────────────
+function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+
+function openSemesterModal(){
+  const root=document.getElementById('modalRoot');
+  root.innerHTML=`
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h2>New Semester</h2>
+        <div class="modal-field"><label>Semester name</label><input id="newSemName" placeholder="e.g. Fall 2026"></div>
+        <div class="modal-field"><label>Classes (comma separated, e.g. "CS101, MATH200")</label><input id="newSemClasses" placeholder="ECE50005, MSE 535"></div>
+        <div class="modal-actions">
+          <button class="modal-btn" onclick="closeModal()">Cancel</button>
+          <button class="modal-btn primary" onclick="createSemester()">Create</button>
+        </div>
+      </div>
+    </div>`;
 }
 
-function setTypeFilter(f,btn){
-  typeFilter=f;
-  document.querySelectorAll('.filter-row .tab').forEach(t=>t.className='tab');
-  btn.classList.add('active-type');
-  render();
+function createSemester(){
+  const name=document.getElementById('newSemName').value.trim();
+  const classesRaw=document.getElementById('newSemClasses').value.trim();
+  if(!name)return alert('Please enter a semester name');
+  if(state.semesters[name])return alert('That semester already exists');
+  const classes={};
+  classesRaw.split(',').map(s=>s.trim()).filter(Boolean).forEach(c=>{classes[c]=c;});
+  state.semesters[name]=ensureSemesterShape({classes,deadlines:[],done:{}});
+  state.currentSemester=name;
+  closeModal();
+  initUI();
+  saveToFirebase();
 }
 
-render();
+function deleteCurrentSemester(){
+  if(!state.currentSemester)return;
+  if(!confirm(`Delete the entire semester "${state.currentSemester}"? This cannot be undone.`))return;
+  delete state.semesters[state.currentSemester];
+  const remaining=Object.keys(state.semesters);
+  state.currentSemester=remaining[0]||null;
+  if(!state.currentSemester) seedDefaultSemester();
+  initUI();
+  saveToFirebase();
+}
+
+function openAddModal(){
+  const sem=currentSem();
+  if(!sem)return alert('Create a semester first');
+  const classOptions=Object.keys(sem.classes).map(c=>`<option value="${c}">${c}</option>`).join('');
+  const root=document.getElementById('modalRoot');
+  root.innerHTML=`
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h2>Add Deadline</h2>
+        <div class="modal-field"><label>Assignment name</label><input id="addName" placeholder="e.g. Assignment 3"></div>
+        <div class="modal-field"><label>Class</label><select id="addClass">${classOptions}</select></div>
+        <div class="modal-field"><label>Type</label>
+          <select id="addType">
+            ${Object.entries(TYPE_LABELS).map(([k,v])=>`<option value="${k}">${v} (${k})</option>`).join('')}
+          </select>
+        </div>
+        <div class="modal-field"><label>Due date</label><input type="date" id="addDate"></div>
+        <div class="modal-field"><label>Description (optional)</label><textarea id="addDesc"></textarea></div>
+        <div class="modal-actions">
+          <button class="modal-btn" onclick="closeModal()">Cancel</button>
+          <button class="modal-btn primary" onclick="submitAddDeadline()">Add</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function submitAddDeadline(){
+  const sem=currentSem();
+  const name=document.getElementById('addName').value.trim();
+  const cls=document.getElementById('addClass').value;
+  const type=document.getElementById('addType').value;
+  const date=document.getElementById('addDate').value;
+  const desc=document.getElementById('addDesc').value.trim();
+  if(!name||!date)return alert('Please fill in name and date');
+  sem.deadlines.push({id:uid('d'),name,cls,type,date,description:desc||undefined});
+  closeModal();
+  render();
+  saveToFirebase();
+}
+
+function openUploadModal(){
+  const root=document.getElementById('modalRoot');
+  root.innerHTML=`
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h2>Upload Excel / CSV</h2>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.5;">
+          Columns expected: <strong>Deadlines, Assignment Name, Assignment Type, Class, Description of Assignment</strong>.
+          <br><button class="template-link" onclick="downloadTemplate()">Download a blank template</button>
+        </p>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="margin-bottom:10px;">
+        <div class="modal-field">
+          <label>Import into semester</label>
+          <select id="uploadSemester">
+            ${Object.keys(state.semesters).map(n=>`<option value="${n}" ${n===state.currentSemester?'selected':''}>${n}</option>`).join('')}
+            <option value="__new__">+ Create new semester from filename</option>
+          </select>
+        </div>
+        <div id="uploadResult"></div>
+        <div class="modal-actions">
+          <button class="modal-btn" onclick="closeModal()">Cancel</button>
+          <button class="modal-btn primary" onclick="processUpload()">Import</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function downloadTemplate(){
+  const wsData=[
+    ['Deadlines','Assignment Name','Assignment Type','Class','Description of Assignment'],
+    ['Sunday, May 24, 2026','Assignment 1','HW','ECE50005',''],
+    ['Tuesday, June 16, 2026','HW1 Interest Survey','HW','MSE 535',''],
+  ];
+  const legendData=[
+    ['Type of Work','Code'],['Homework','HW'],['Groupwork','GW'],['Term Paper','TP'],
+    ['Midterm','MT'],['Final Exam','FINAL'],['Quiz','Q'],['Extra Credit','EXTRA'],['Discussion','D'],
+    [],['Class','Code'],['Intellectual Property','ECE50005'],['Lean Manufacturing','MSE 535'],
+  ];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(wsData),'Deadlines');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(legendData),'Legend');
+  XLSX.writeFile(wb,'deadline_template.xlsx');
+}
+
+function processUpload(){
+  const fileInput=document.getElementById('fileInput');
+  const targetSemRaw=document.getElementById('uploadSemester').value;
+  const resultDiv=document.getElementById('uploadResult');
+  const file=fileInput.files[0];
+  if(!file){resultDiv.innerHTML='<div class="upload-result error">Please choose a file.</div>';return;}
+
+  const reader=new FileReader();
+  reader.onload=(e)=>{
+    try{
+      const data=new Uint8Array(e.target.result);
+      const wb=XLSX.read(data,{type:'array',cellDates:false});
+      const sheetName=wb.SheetNames.find(n=>/deadline/i.test(n))||wb.SheetNames[0];
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,raw:true,defval:''});
+
+      let targetSem=targetSemRaw;
+      if(targetSemRaw==='__new__'){
+        targetSem=file.name.replace(/\.(xlsx|xls|csv)$/i,'');
+        if(!state.semesters[targetSem]){
+          state.semesters[targetSem]=ensureSemesterShape({classes:{},deadlines:[],done:{}});
+        }
+      }
+      const sem=state.semesters[targetSem];
+
+      const header=rows[0].map(h=>String(h).toLowerCase().trim());
+      const idxDate=header.findIndex(h=>h.includes('deadline'));
+      const idxName=header.findIndex(h=>h.includes('assignment name')||h.includes('name'));
+      const idxType=header.findIndex(h=>h.includes('type'));
+      const idxClass=header.findIndex(h=>h.includes('class'));
+      const idxDesc=header.findIndex(h=>h.includes('description'));
+
+      if(idxDate===-1||idxName===-1||idxType===-1||idxClass===-1){
+        resultDiv.innerHTML='<div class="upload-result error">Could not find expected columns. Make sure headers match: Deadlines, Assignment Name, Assignment Type, Class.</div>';
+        return;
+      }
+
+      let added=0,skipped=0;
+      for(let i=1;i<rows.length;i++){
+        const row=rows[i];
+        if(!row||!row[idxName])continue;
+        const dateVal=parseFlexibleDate(row[idxDate]);
+        if(!dateVal){skipped++;continue;}
+        const cls=String(row[idxClass]||'').trim();
+        if(cls && !sem.classes[cls]) sem.classes[cls]=cls;
+        sem.deadlines.push({
+          id:uid('d'),
+          name:String(row[idxName]).trim(),
+          type:String(row[idxType]||'').trim().toUpperCase(),
+          cls:cls,
+          date:dateVal,
+          description: idxDesc>=0 && row[idxDesc] ? String(row[idxDesc]).trim() : undefined
+        });
+        added++;
+      }
+
+      state.currentSemester=targetSem;
+      resultDiv.innerHTML=`<div class="upload-result success">Imported ${added} deadline${added!==1?'s':''}${skipped?`, skipped ${skipped} row(s) with unreadable dates`:''}.</div>`;
+      initUI();
+      saveToFirebase();
+    }catch(err){
+      console.error(err);
+      resultDiv.innerHTML=`<div class="upload-result error">Error reading file: ${err.message}</div>`;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+window.switchSemester=switchSemester;
+window.openSemesterModal=openSemesterModal;
+window.createSemester=createSemester;
+window.deleteCurrentSemester=deleteCurrentSemester;
+window.openAddModal=openAddModal;
+window.submitAddDeadline=submitAddDeadline;
+window.openUploadModal=openUploadModal;
+window.processUpload=processUpload;
+window.downloadTemplate=downloadTemplate;
+window.closeModal=closeModal;
+window.render=render;
+window.setClassFilter=setClassFilter;
+window.setTypeFilter=setTypeFilter;
 </script>
 </body>
 </html>
