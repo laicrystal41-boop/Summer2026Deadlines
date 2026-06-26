@@ -7,169 +7,180 @@
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-  :root{
-    --bg:#f4f4f8;--surface:#fff;--border:#dcdce8;
-    --c1:#c0267a;--c1-dim:#c0267a12;
-    --c2:#0a7a72;--c2-dim:#0a7a7212;
-    --c3:#2563eb;--c3-dim:#2563eb12;
-    --c4:#d97706;--c4-dim:#d9770612;
-    --read:#7c3aed;--read-dim:#7c3aed12;
-    --lec:#1d4b6e;--lec-dim:#1d4b6e12;
-    --text:#0f0f1a;--muted:#52526e;--surface2:#ededf5;
-    --green:#16a34a;
-  }
-  body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh;padding:24px 16px 80px}
-  header{max-width:960px;margin:0 auto 20px;border-bottom:2px solid var(--border);padding-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px}
-  h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(24px,5vw,34px);letter-spacing:-1px}
-  .header-sub{font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:4px}
-  .sync-status{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:6px;}
-  .sync-dot{width:7px;height:7px;border-radius:50%;background:#9ca3af;}
-  .sync-dot.connected{background:var(--green);}
-  .sync-dot.syncing{background:#f59e0b;animation:pulse 1s infinite;}
-  @keyframes pulse{50%{opacity:.3}}
-
-  /* semester bar */
-  .semester-bar{max-width:960px;margin:0 auto 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
-  .semester-select{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;padding:8px 12px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;}
-  .icon-btn{width:32px;height:32px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--muted);transition:all .15s;}
-  .icon-btn:hover{border-color:#aaa;color:var(--text);background:#f8f8fc;}
-  .icon-btn.danger:hover{border-color:#ef4444;color:#ef4444;background:#fef2f2;}
-
-  /* controls */
-  .controls{max-width:960px;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
-  .filter-row{max-width:960px;margin:0 auto 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  .filter-row-label{font-size:9px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:700;font-family:'Syne',sans-serif;margin-right:2px;}
-  .tabs{display:flex;gap:6px;flex-wrap:wrap}
-  .tab{padding:7px 14px;border-radius:6px;border:1.5px solid var(--border);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:var(--surface);color:var(--muted);letter-spacing:.03em;transition:all .15s}
-  .tab:hover{border-color:#aaa;color:var(--text)}
-  .tab.active-all{background:var(--text);color:#fff;border-color:var(--text)}
-  .tab.active-type{background:#374151;color:#fff;border-color:#374151}
-  .show-done-wrap{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
-  .show-done-wrap input{cursor:pointer;accent-color:var(--c1);width:15px;height:15px}
-
-  /* add/import bar */
-  .action-bar{max-width:960px;margin:0 auto 20px;display:flex;flex-wrap:wrap;gap:8px;}
-  .action-btn{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;padding:8px 14px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s;}
-  .action-btn:hover{background:#f8f8fc;border-color:#aaa;}
-  .action-btn.primary{background:var(--text);color:#fff;border-color:var(--text);}
-  .action-btn.primary:hover{background:#2a2a3a;}
-
-  .stats-bar{max-width:960px;margin:0 auto 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
-  .stat-card{background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:14px 12px;text-align:center}
-  .stat-num{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;letter-spacing:-1px;line-height:1;margin-bottom:3px}
-  .stat-label{font-size:9px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
-  .timeline{max-width:960px;margin:0 auto}
-  .week-label{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);padding:20px 0 8px;display:flex;align-items:center;gap:10px}
-  .week-label::after{content:'';flex:1;height:1px;background:var(--border)}
-  .week-label.current-week{color:var(--text)}
-  .now-badge{font-size:8px;padding:2px 7px;border-radius:20px;background:var(--text);color:#fff;font-weight:700;letter-spacing:.1em}
-
-  .deadline-row{display:grid;grid-template-columns:90px 1fr auto;align-items:center;padding:11px 14px 11px 18px;border-radius:8px;margin-bottom:4px;border:1.5px solid var(--border);background:var(--surface);position:relative;overflow:hidden;transition:all .12s}
-  .deadline-row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:8px 0 0 8px;background:var(--row-color,#999);}
-  .deadline-row:hover{border-color:#b0b0c8}
-  .deadline-row.urgent-row{background:#fff0f6;border-color:#f9b8d8}
-  .deadline-row.done-row{opacity:.45;background:var(--surface2)}
-  .deadline-row.done-row .assignment-name{text-decoration:line-through;color:var(--muted)}
-  .date-col{white-space:nowrap}
-  .day-name{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:1px}
-  .day-num{font-size:13px;font-weight:600}
-  .deadline-row.urgent-row .day-num{color:var(--c1)}
-  .main-col{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 10px}
-  .assignment-name{font-family:'Syne',sans-serif;font-size:13px;font-weight:700}
-  .class-badge{font-size:9px;padding:2px 7px;border-radius:20px;font-weight:600;letter-spacing:.05em;white-space:nowrap}
-  .type-pill{font-size:8px;padding:2px 7px;border-radius:20px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;white-space:nowrap}
-  .right-col{display:flex;align-items:center;gap:8px;white-space:nowrap}
-  .days-left{font-size:11px;color:var(--muted);text-align:right}
-  .days-left.soon{color:#b45309;font-weight:600}
-  .days-left.urgent{color:var(--c1);font-weight:700}
-  .row-delete{width:20px;height:20px;border-radius:50%;border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:13px;opacity:.4;transition:all .15s;display:flex;align-items:center;justify-content:center;}
-  .row-delete:hover{opacity:1;color:#ef4444;background:#fef2f2;}
-
-  .check-btn{flex-shrink:0;width:22px;height:22px;border-radius:50%;border:2px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;color:transparent;transition:all .15s}
-  .check-btn:hover{border-color:#22c55e;background:#f0fdf4;color:#22c55e}
-  .check-btn.checked{border-color:#22c55e;background:#22c55e;color:#fff}
-  .check-btn.checked:hover{background:#ef4444;border-color:#ef4444}
-
-  .empty-state{text-align:center;padding:50px 20px;color:var(--muted);font-size:12px;}
-  .empty-state h3{font-family:'Syne',sans-serif;font-size:16px;color:var(--text);margin-bottom:8px;}
-
-  /* modal */
-  .modal-overlay{position:fixed;inset:0;background:rgba(15,15,26,.5);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px;}
-  .modal{background:var(--surface);border-radius:14px;max-width:480px;width:100%;max-height:85vh;overflow-y:auto;padding:24px;}
-  .modal h2{font-family:'Syne',sans-serif;font-size:18px;margin-bottom:16px;}
-  .modal-field{margin-bottom:14px;}
-  .modal-field label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;}
-  .modal-field input,.modal-field select,.modal-field textarea{width:100%;padding:9px 11px;border-radius:7px;border:1.5px solid var(--border);font-family:'DM Mono',monospace;font-size:13px;background:var(--bg);}
-  .modal-field textarea{resize:vertical;min-height:50px;}
-  .modal-actions{display:flex;gap:8px;margin-top:18px;}
-  .modal-btn{flex:1;font-family:'Syne',sans-serif;font-weight:700;font-size:12px;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;}
-  .modal-btn.primary{background:var(--text);color:#fff;border-color:var(--text);}
-  .modal-close{position:absolute;top:18px;right:18px;background:none;border:none;font-size:18px;cursor:pointer;color:var(--muted);}
-  .modal{position:relative;}
-  .file-drop{border:2px dashed var(--border);border-radius:10px;padding:24px;text-align:center;cursor:pointer;font-size:12px;color:var(--muted);transition:all .15s;}
-  .file-drop:hover{border-color:#aaa;background:#f8f8fc;}
-  .upload-result{font-size:11px;padding:10px;border-radius:8px;margin-top:10px;}
-  .upload-result.success{background:#f0fdf4;color:#16a34a;border:1.5px solid #86efac;}
-  .upload-result.error{background:#fef2f2;color:#dc2626;border:1.5px solid #fca5a5;}
-  .template-link{font-size:10px;color:var(--c3);text-decoration:underline;cursor:pointer;background:none;border:none;}
-
-  @media(max-width:580px){
-    .deadline-row{grid-template-columns:72px 1fr auto}
-    .assignment-name{font-size:12px}
-  }
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f4f8;--surface:#fff;--border:#dcdce8;
+  --text:#0f0f1a;--muted:#52526e;--surface2:#ededf5;
+  --green:#16a34a;--read:#7c3aed;--lec:#1d4b6e;
+}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh;padding:24px 16px 80px}
+header{max-width:980px;margin:0 auto 20px;border-bottom:2px solid var(--border);padding-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px}
+h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(24px,5vw,34px);letter-spacing:-1px}
+.header-sub{font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:4px;display:flex;align-items:center;gap:6px}
+.edit-sem-btn{font-size:10px;color:var(--muted);background:none;border:none;cursor:pointer;padding:0;text-decoration:underline;font-family:inherit}
+.sync-status{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#9ca3af}
+.sync-dot.connected{background:var(--green)}
+.sync-dot.syncing{background:#f59e0b;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.semester-bar{max-width:980px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.semester-select{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;padding:8px 12px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+.icon-btn{width:32px;height:32px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--muted);transition:all .15s}
+.icon-btn:hover{border-color:#aaa;color:var(--text);background:#f8f8fc}
+.icon-btn.danger:hover{border-color:#ef4444;color:#ef4444;background:#fef2f2}
+.controls{max-width:980px;margin:0 auto 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.filter-row{max-width:980px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.filter-label{font-size:9px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:700;font-family:'Syne',sans-serif;margin-right:2px;white-space:nowrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{padding:6px 12px;border-radius:6px;border:1.5px solid var(--border);font-family:'Syne',sans-serif;font-size:11px;font-weight:700;cursor:pointer;background:var(--surface);color:var(--muted);letter-spacing:.03em;transition:all .15s;user-select:none}
+.tab:hover{border-color:#aaa;color:var(--text)}
+.tab.active-class{background:var(--text);color:#fff;border-color:var(--text)}
+.tab.active-type{color:#fff;background:#374151;border-color:#374151}
+.show-done-wrap{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
+.show-done-wrap input{cursor:pointer;accent-color:#c0267a;width:15px;height:15px}
+.action-bar{max-width:980px;margin:0 auto 18px;display:flex;flex-wrap:wrap;gap:8px}
+.action-btn{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;padding:8px 14px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s}
+.action-btn:hover{background:#f8f8fc;border-color:#aaa}
+.action-btn.primary{background:var(--text);color:#fff;border-color:var(--text)}
+.action-btn.primary:hover{background:#2a2a3a}
+.stats-bar{max-width:980px;margin:0 auto 22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.stat-card{background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:14px 12px;text-align:center}
+.stat-num{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;letter-spacing:-1px;line-height:1;margin-bottom:3px}
+.stat-label{font-size:9px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.timeline{max-width:980px;margin:0 auto}
+.week-label{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);padding:20px 0 8px;display:flex;align-items:center;gap:10px}
+.week-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.week-label.current-week{color:var(--text)}
+.now-badge{font-size:8px;padding:2px 7px;border-radius:20px;background:var(--text);color:#fff;font-weight:700;letter-spacing:.1em}
+/* deadline row */
+.deadline-row{display:grid;grid-template-columns:90px 1fr auto;align-items:center;padding:10px 14px 10px 18px;border-radius:8px;margin-bottom:4px;border:1.5px solid var(--border);background:var(--surface);position:relative;overflow:hidden;transition:all .12s}
+.deadline-row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:8px 0 0 8px;background:var(--row-color,#999)}
+.deadline-row:hover{border-color:#b0b0c8}
+.deadline-row.urgent-row{background:#fff0f6;border-color:#f9b8d8}
+.deadline-row.done-row{opacity:.45;background:var(--surface2)}
+.deadline-row.done-row .item-name{text-decoration:line-through;color:var(--muted)}
+.date-col{white-space:nowrap}
+.day-name{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:1px}
+.day-num{font-size:13px;font-weight:600}
+.deadline-row.urgent-row .day-num{color:#c0267a}
+.main-col{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:0 10px}
+.item-name{font-family:'Syne',sans-serif;font-size:13px;font-weight:700}
+.class-badge{font-size:9px;padding:2px 7px;border-radius:20px;font-weight:600;letter-spacing:.05em;white-space:nowrap}
+.type-pill{font-size:8px;padding:2px 7px;border-radius:20px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;white-space:nowrap}
+.due-pill{font-size:8px;padding:2px 7px;border-radius:20px;background:#fef9c3;color:#854d0e;border:1px solid #854d0e40;white-space:nowrap}
+.right-col{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.days-left{font-size:11px;color:var(--muted);text-align:right}
+.days-left.soon{color:#b45309;font-weight:600}
+.days-left.urgent{color:#c0267a;font-weight:700}
+/* card */
+.card{border-radius:8px;margin-bottom:4px;border:1.5px solid var(--border);background:var(--surface);overflow:hidden;position:relative}
+.card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:8px 0 0 8px;background:var(--row-color,#999)}
+.card-header{display:grid;grid-template-columns:90px 1fr auto;align-items:center;padding:10px 14px 10px 18px;cursor:pointer;background:transparent;border:none;width:100%;text-align:left;transition:background .12s}
+.card-header:hover{background:#f8f8fc}
+.card-title{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:0 10px}
+.card-arrow{font-size:9px;color:var(--muted);transition:transform .2s;display:inline-block}
+.card-header.open .card-arrow{transform:rotate(90deg)}
+.card-meta{font-size:10px;color:var(--muted);white-space:nowrap}
+.card-body{display:none;padding:0 14px 12px 20px}
+.card-body.open{display:block}
+.item-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
+.item-row:last-child{border-bottom:none}
+.item-label{flex:1;font-size:11px;color:var(--muted);line-height:1.5}
+.item-label a{color:var(--read);text-decoration:underline;word-break:break-all}
+.item-duration{font-size:10px;color:var(--muted);white-space:nowrap}
+.card.all-done .card-title{text-decoration:line-through;color:var(--muted)}
+.card.all-done .card-header{opacity:.5}
+/* buttons */
+.check-btn{flex-shrink:0;width:22px;height:22px;border-radius:50%;border:2px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;color:transparent;transition:all .15s}
+.check-btn:hover{border-color:#22c55e;background:#f0fdf4;color:#22c55e}
+.check-btn.checked{border-color:#22c55e;background:#22c55e;color:#fff}
+.check-btn.checked:hover{background:#ef4444;border-color:#ef4444}
+.row-action-btn{flex-shrink:0;width:22px;height:22px;border-radius:50%;border:none;background:transparent;cursor:pointer;font-size:11px;color:var(--muted);opacity:.4;transition:all .15s;display:flex;align-items:center;justify-content:center}
+.row-action-btn:hover{opacity:1;background:#f8f8fc;color:var(--text)}
+.row-action-btn.del:hover{color:#ef4444;background:#fef2f2}
+/* modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,15,26,.5);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px}
+.modal{background:var(--surface);border-radius:14px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;padding:24px;position:relative}
+.modal h2{font-family:'Syne',sans-serif;font-size:18px;margin-bottom:16px}
+.modal-close{position:absolute;top:16px;right:16px;background:none;border:none;font-size:18px;cursor:pointer;color:var(--muted)}
+.mf{margin-bottom:13px}
+.mf label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em}
+.mf input,.mf select,.mf textarea{width:100%;padding:9px 11px;border-radius:7px;border:1.5px solid var(--border);font-family:'DM Mono',monospace;font-size:13px;background:var(--bg);color:var(--text)}
+.mf textarea{resize:vertical;min-height:60px}
+.modal-actions{display:flex;gap:8px;margin-top:16px}
+.modal-btn{flex:1;font-family:'Syne',sans-serif;font-weight:700;font-size:12px;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;transition:all .15s}
+.modal-btn.primary{background:var(--text);color:#fff;border-color:var(--text)}
+.modal-btn.danger{background:#fef2f2;color:#dc2626;border-color:#fca5a5}
+.modal-btn:hover{background:#f8f8fc}
+.modal-btn.primary:hover{background:#2a2a3a}
+.modal-tabs{display:flex;gap:6px;margin-bottom:16px}
+.modal-tab{flex:1;font-family:'Syne',sans-serif;font-size:11px;font-weight:700;padding:8px;border-radius:7px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;text-align:center;transition:all .15s}
+.modal-tab.active{background:var(--text);color:#fff;border-color:var(--text)}
+.hidden{display:none}
+.upload-result{font-size:11px;padding:10px;border-radius:8px;margin-top:10px;line-height:1.6}
+.upload-result.success{background:#f0fdf4;color:#16a34a;border:1.5px solid #86efac}
+.upload-result.warning{background:#fffbeb;color:#92400e;border:1.5px solid #fcd34d}
+.upload-result.error{background:#fef2f2;color:#dc2626;border:1.5px solid #fca5a5}
+.tpl-link{font-size:10px;color:#2563eb;text-decoration:underline;cursor:pointer;background:none;border:none;font-family:inherit}
+.diff-table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+.diff-table th{text-align:left;padding:4px 8px;font-family:'Syne',sans-serif;font-size:10px;color:var(--muted);border-bottom:1px solid var(--border)}
+.diff-table td{padding:5px 8px;border-bottom:1px solid var(--border)}
+.diff-new{color:#16a34a;font-weight:700}
+.diff-updated{color:#d97706;font-weight:700}
+.diff-skipped{color:var(--muted)}
+.class-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.class-row{display:flex;gap:8px;align-items:center}
+.class-row input{flex:1;padding:7px 10px;border-radius:7px;border:1.5px solid var(--border);font-family:'DM Mono',monospace;font-size:12px;background:var(--bg)}
+.class-color-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+.empty-state{text-align:center;padding:50px 20px;color:var(--muted);font-size:12px}
+.empty-state h3{font-family:'Syne',sans-serif;font-size:16px;color:var(--text);margin-bottom:8px}
+@media(max-width:580px){
+  .deadline-row,.card-header{grid-template-columns:72px 1fr auto}
+  .item-name,.card-title{font-size:12px}
+}
 </style>
 </head>
 <body>
 <header>
   <div>
     <h1>Deadlines</h1>
-    <div class="header-sub" id="headerSub">Loading…</div>
+    <div class="header-sub">
+      <span id="headerSub">Loading…</span>
+      <button class="edit-sem-btn" onclick="openEditSemesterModal()" title="Edit semester">✏️ edit</button>
+    </div>
   </div>
   <div class="sync-status"><span class="sync-dot" id="syncDot"></span><span id="syncText">Connecting…</span></div>
 </header>
 
 <div class="semester-bar">
   <select class="semester-select" id="semesterSelect" onchange="switchSemester(this.value)"></select>
-  <button class="icon-btn" onclick="openSemesterModal()" title="New semester">＋</button>
-  <button class="icon-btn danger" onclick="deleteCurrentSemester()" title="Delete this semester">🗑</button>
+  <button class="icon-btn" onclick="openNewSemesterModal()" title="New semester">＋</button>
+  <button class="icon-btn danger" onclick="deleteCurrentSemester()" title="Delete semester">🗑</button>
 </div>
 
 <div class="controls">
   <div class="tabs" id="classTabs"></div>
   <label class="show-done-wrap"><input type="checkbox" id="showDone" onchange="render()"> Show completed</label>
 </div>
-<div class="filter-row" id="typeTabs"></div>
+<div class="filter-row" id="typeFilterRow"></div>
 
 <div class="action-bar">
-  <button class="action-btn primary" onclick="openAddModal()">＋ Add Deadline</button>
-  <button class="action-btn" onclick="openUploadModal()">📤 Upload Excel/CSV</button>
-  <button class="action-btn" onclick="downloadTemplate()">⬇ Download Template</button>
+  <button class="action-btn primary" onclick="openAddModal()">＋ Add Item</button>
+  <button class="action-btn" onclick="openUploadModal()">📤 Upload Excel / CSV</button>
+  <button class="action-btn" onclick="downloadTemplate()">⬇ Template</button>
 </div>
 
 <div class="stats-bar" id="statsBar"></div>
 <div class="timeline" id="timeline"></div>
-
 <div id="modalRoot"></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyD7gQWm12M3juHnwYEhFyBo-0tkrGnVvK8",
-  authDomain: "deadline-tracker-a4ea1.firebaseapp.com",
-  projectId: "deadline-tracker-a4ea1",
-  storageBucket: "deadline-tracker-a4ea1.firebasestorage.app",
-  messagingSenderId: "880746680551",
-  appId: "1:880746680551:web:e4f6da903329d8c2711242"
-};
-
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const DOC_REF = doc(db, "tracker", "main");
-
-window.__firebase = { db, doc, setDoc, getDoc, onSnapshot, DOC_REF };
+const app=initializeApp({apiKey:"AIzaSyD7gQWm12M3juHnwYEhFyBo-0tkrGnVvK8",authDomain:"deadline-tracker-a4ea1.firebaseapp.com",projectId:"deadline-tracker-a4ea1",storageBucket:"deadline-tracker-a4ea1.firebasestorage.app",messagingSenderId:"880746680551",appId:"1:880746680551:web:e4f6da903329d8c2711242"});
+const db=getFirestore(app);
+const REF=doc(db,"tracker","mainv2");
+window.__fb={setDoc,getDoc,onSnapshot,REF};
 window.dispatchEvent(new Event('firebase-ready'));
 </script>
 
@@ -178,547 +189,586 @@ const TODAY=new Date();TODAY.setHours(0,0,0,0);
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const PALETTE=['#c0267a','#0a7a72','#2563eb','#d97706','#7c3aed','#be123c','#0891b2','#65a30d'];
-
 const TYPE_LABELS={HW:'Homework',GW:'Groupwork',TP:'Term Paper',MT:'Midterm',FINAL:'Final Exam',Q:'Quiz',EXTRA:'Extra Credit',D:'Discussion'};
 const TC={HW:'#92400e',GW:'#4c1d95',MT:'#b91c1c',FINAL:'#831843',Q:'#3730a3',D:'#1e3a8a',TP:'#064e3b',EXTRA:'#065f46'};
 const TB={HW:'#fef3c7',GW:'#ede9fe',MT:'#fee2e2',FINAL:'#fce7f3',Q:'#e0e7ff',D:'#dbeafe',TP:'#d1fae5',EXTRA:'#d1fae5'};
 
-// ── STATE ──────────────────────────────────────────────────────────────────
-let state={ semesters:{}, currentSemester:null };
+let state={semesters:{},currentSemester:null};
 let classFilter='all';
-let typeFilter='all';
-let firebaseReady=false;
+let activeTypes=new Set(['all']);
 let saveTimer=null;
+let fbReady=false;
+const uid=p=>p+'_'+Math.random().toString(36).slice(2,9)+Date.now().toString(36);
 
-function uid(prefix){return prefix+'_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);}
-
-function defaultState(){
-  return { semesters:{}, currentSemester:null };
+function ensureSem(s){s.classes=s.classes||{};s.deadlines=s.deadlines||[];s.lectures=s.lectures||[];s.readings=s.readings||[];s.done=s.done||{};return s;}
+function seedDefault(){const id='Summer 2026';state.semesters[id]=ensureSem({classes:{'ECE50005':'Intellectual Property','MSE 535':'Lean Manufacturing'},deadlines:[],lectures:[],readings:[],done:{}});state.currentSemester=id;}
+function sem(){return state.semesters[state.currentSemester]||null;}
+function clsColor(code){const s=sem();if(!s)return'#999';const idx=Object.keys(s.classes).indexOf(code);return PALETTE[idx>=0?idx%PALETTE.length:0];}
+function parseDate(val){
+  if(typeof val==='number'){const d=new Date(Math.round((val-25569)*86400*1000));return d.toISOString().slice(0,10);}
+  if(typeof val==='string'){const d=new Date(val.replace(/^[A-Za-z]+,\s*/,'').trim());if(!isNaN(d))return d.toISOString().slice(0,10);}
+  return null;
 }
 
-function ensureSemesterShape(sem){
-  sem.classes = sem.classes || {};
-  sem.deadlines = sem.deadlines || [];
-  sem.done = sem.done || {};
-  return sem;
-}
-
-function classColor(semester, classCode){
-  const sem=state.semesters[semester];
-  if(!sem)return '#999';
-  const codes=Object.keys(sem.classes);
-  const idx=codes.indexOf(classCode);
-  return PALETTE[idx>=0?idx%PALETTE.length:0];
-}
-
-// ── FIREBASE SYNC ──────────────────────────────────────────────────────────
-let unsubscribe=null;
-window.addEventListener('firebase-ready', async ()=>{
-  firebaseReady=true;
-  const {DOC_REF, getDoc, onSnapshot}=window.__firebase;
+// ── FIREBASE ───────────────────────────────────────────────────────────────
+window.addEventListener('firebase-ready',async()=>{
+  fbReady=true;
+  const{REF,getDoc,onSnapshot}=window.__fb;
   setSyncStatus('syncing','Syncing…');
-  try{
-    const snap=await getDoc(DOC_REF);
-    if(snap.exists()){
-      const remote=snap.data();
-      if(remote.payload){
-        state=JSON.parse(remote.payload);
-      }
-    }
-  }catch(e){
-    console.error('Firebase load error',e);
-  }
-  if(!state.currentSemester || !Object.keys(state.semesters).length){
-    seedDefaultSemester();
-  }
+  try{const snap=await getDoc(REF);if(snap.exists()&&snap.data().payload)state=JSON.parse(snap.data().payload);}catch(e){console.error(e);}
+  if(!state.currentSemester||!Object.keys(state.semesters).length)seedDefault();
+  Object.values(state.semesters).forEach(ensureSem);
   setSyncStatus('connected','Synced');
   initUI();
-
-  // listen for remote changes
-  unsubscribe = onSnapshot(DOC_REF, (snap)=>{
-    if(snap.exists() && snap.data().payload){
-      const remote=JSON.parse(snap.data().payload);
-      // only apply if it's a different write (avoid loop) - simple approach: just merge in
-      state=remote;
-      if(!state.semesters[state.currentSemester]) state.currentSemester=Object.keys(state.semesters)[0]||null;
-      renderSemesterSelect();
-      renderClassTabs();
-      render();
+  onSnapshot(REF,snap=>{
+    if(snap.exists()&&snap.data().payload){
+      state=JSON.parse(snap.data().payload);
+      Object.values(state.semesters).forEach(ensureSem);
+      if(!state.semesters[state.currentSemester])state.currentSemester=Object.keys(state.semesters)[0]||null;
+      initUI();
     }
   });
 });
-
-function setSyncStatus(cls,text){
-  const dot=document.getElementById('syncDot');
-  const txt=document.getElementById('syncText');
-  dot.className='sync-dot '+cls;
-  txt.textContent=text;
-}
-
-function saveToFirebase(){
-  if(!firebaseReady)return;
+function setSyncStatus(cls,txt){document.getElementById('syncDot').className='sync-dot '+cls;document.getElementById('syncText').textContent=txt;}
+function save(){
+  if(!fbReady)return;
   setSyncStatus('syncing','Saving…');
   clearTimeout(saveTimer);
-  saveTimer=setTimeout(async ()=>{
-    try{
-      const {DOC_REF,setDoc}=window.__firebase;
-      await setDoc(DOC_REF,{payload:JSON.stringify(state),updatedAt:Date.now()});
-      setSyncStatus('connected','Synced');
-    }catch(e){
-      console.error('Firebase save error',e);
-      setSyncStatus('','Save failed — retrying');
-    }
+  saveTimer=setTimeout(async()=>{
+    try{await window.__fb.setDoc(window.__fb.REF,{payload:JSON.stringify(state),updatedAt:Date.now()});setSyncStatus('connected','Synced');}
+    catch(e){setSyncStatus('','Save failed');}
   },600);
 }
 
-function seedDefaultSemester(){
-  const semId='Summer 2026';
-  state.semesters[semId]=ensureSemesterShape({
-    classes:{'ECE50005':'Intellectual Property','MSE 535':'Lean Manufacturing'},
-    deadlines:[],
-    done:{}
-  });
-  state.currentSemester=semId;
-}
-
-// ── INIT UI ────────────────────────────────────────────────────────────────
-function initUI(){
-  renderSemesterSelect();
-  renderClassTabs();
-  renderTypeTabs();
-  render();
-}
-
-function renderSemesterSelect(){
+// ── INIT ───────────────────────────────────────────────────────────────────
+function initUI(){renderSemSelect();renderClassTabs();renderTypeTabs();render();}
+function renderSemSelect(){
   const sel=document.getElementById('semesterSelect');
-  sel.innerHTML='';
-  Object.keys(state.semesters).forEach(name=>{
-    const opt=document.createElement('option');
-    opt.value=name;opt.textContent=name;
-    if(name===state.currentSemester)opt.selected=true;
-    sel.appendChild(opt);
-  });
-  document.getElementById('headerSub').textContent=state.currentSemester || 'No semester selected';
+  sel.innerHTML=Object.keys(state.semesters).map(n=>`<option value="${n}"${n===state.currentSemester?' selected':''}>${n}</option>`).join('');
+  document.getElementById('headerSub').textContent=state.currentSemester||'No semester';
 }
+window.switchSemester=n=>{state.currentSemester=n;classFilter='all';activeTypes=new Set(['all']);renderClassTabs();renderTypeTabs();document.getElementById('headerSub').textContent=n;render();save();};
 
-function switchSemester(name){
-  state.currentSemester=name;
-  classFilter='all';
-  renderClassTabs();
-  document.getElementById('headerSub').textContent=name;
-  render();
-  saveToFirebase();
-}
-
-function currentSem(){ return state.semesters[state.currentSemester]; }
-
-// ── CLASS / TYPE TABS ──────────────────────────────────────────────────────
+// ── CLASS TABS ─────────────────────────────────────────────────────────────
 function renderClassTabs(){
-  const sem=currentSem();
-  const wrap=document.getElementById('classTabs');
-  wrap.innerHTML='';
-  const allBtn=document.createElement('button');
-  allBtn.className='tab active-all';
-  allBtn.textContent='All';
-  allBtn.onclick=()=>setClassFilter('all',allBtn);
-  wrap.appendChild(allBtn);
-  if(sem){
-    Object.keys(sem.classes).forEach((code,i)=>{
-      const btn=document.createElement('button');
-      btn.className='tab';
-      btn.textContent=code;
-      btn.style.setProperty('--row-color',PALETTE[i%PALETTE.length]);
-      btn.onclick=()=>setClassFilter(code,btn);
-      wrap.appendChild(btn);
-    });
-  }
+  const s=sem();const wrap=document.getElementById('classTabs');wrap.innerHTML='';
+  const mk=(lbl,val,active,color)=>{
+    const b=document.createElement('button');b.className='tab'+(active?' active-class':'');b.textContent=lbl;
+    if(active&&val!=='all'){b.style.background=color;b.style.color='#fff';b.style.borderColor=color;}
+    b.onclick=()=>{classFilter=val;wrap.querySelectorAll('.tab').forEach(t=>{t.className='tab';t.style.cssText='';});b.classList.add('active-class');if(val!=='all'){b.style.background=color;b.style.color='#fff';b.style.borderColor=color;}render();};
+    return b;
+  };
+  wrap.appendChild(mk('All','all',classFilter==='all',''));
+  if(s)Object.keys(s.classes).forEach((c,i)=>wrap.appendChild(mk(c,c,classFilter===c,PALETTE[i%PALETTE.length])));
 }
 
-function setClassFilter(f,btn){
-  classFilter=f;
-  document.querySelectorAll('#classTabs .tab').forEach(t=>{t.className='tab';t.style.background='';t.style.color='';t.style.borderColor='';});
-  if(f==='all'){btn.classList.add('active-all');}
-  else{
-    const color=btn.style.getPropertyValue('--row-color')||'#374151';
-    btn.style.background=color;btn.style.color='#fff';btn.style.borderColor=color;
-  }
-  render();
-}
-
+// ── TYPE TABS ──────────────────────────────────────────────────────────────
+const TYPE_FILTERS=[
+  {val:'deadline-all',label:'📋 All Deadlines'},{val:'HW',label:'📝 HW'},{val:'GW',label:'👥 GW'},
+  {val:'MT',label:'📐 Midterm'},{val:'FINAL',label:'🎓 Final'},{val:'Q',label:'❓ Quiz'},
+  {val:'TP',label:'📄 Term Paper'},{val:'D',label:'💬 Discussion'},{val:'EXTRA',label:'⭐ Extra Credit'},
+  {val:'lecture',label:'📺 Lectures'},{val:'reading',label:'📖 Readings'},
+];
 function renderTypeTabs(){
-  const wrap=document.getElementById('typeTabs');
-  wrap.innerHTML=`<span class="filter-row-label">Type</span>`;
-  const types=[['all','All Types'],['HW','📝 Homework'],['GW','👥 Groupwork'],['MT','📐 Midterms'],['FINAL','🎓 Finals'],['Q','❓ Quizzes'],['TP','📄 Term Papers'],['D','💬 Discussions'],['EXTRA','⭐ Extra Credit']];
-  types.forEach(([val,label])=>{
-    const btn=document.createElement('button');
-    btn.className='tab'+(val==='all'?' active-type':'');
-    btn.textContent=label;
-    btn.onclick=()=>setTypeFilter(val,btn);
-    wrap.appendChild(btn);
+  const wrap=document.getElementById('typeFilterRow');wrap.innerHTML='';
+  const lbl=document.createElement('span');lbl.className='filter-label';lbl.textContent='Show';wrap.appendChild(lbl);
+  const allBtn=document.createElement('button');allBtn.className='tab'+(activeTypes.has('all')?' active-type':'');allBtn.textContent='All';
+  allBtn.onclick=()=>{activeTypes=new Set(['all']);renderTypeTabs();render();};wrap.appendChild(allBtn);
+  TYPE_FILTERS.forEach(({val,label})=>{
+    const on=activeTypes.has(val)&&!activeTypes.has('all');
+    const b=document.createElement('button');b.className='tab'+(on?' active-type':'');b.textContent=label;
+    b.onclick=()=>{
+      if(activeTypes.has('all'))activeTypes=new Set();
+      activeTypes.has(val)?activeTypes.delete(val):activeTypes.add(val);
+      if(!activeTypes.size)activeTypes=new Set(['all']);
+      renderTypeTabs();render();
+    };
+    wrap.appendChild(b);
   });
 }
-
-function setTypeFilter(f,btn){
-  typeFilter=f;
-  document.querySelectorAll('#typeTabs .tab').forEach(t=>t.className='tab');
-  btn.classList.add('active-type');
-  render();
+function typeVisible(item,kind){
+  if(activeTypes.has('all'))return true;
+  if(kind==='lecture')return activeTypes.has('lecture');
+  if(kind==='reading')return activeTypes.has('reading');
+  if(activeTypes.has('deadline-all'))return true;
+  return activeTypes.has(item.type);
 }
 
 // ── HELPERS ────────────────────────────────────────────────────────────────
 function daysFrom(s){return Math.round((new Date(s+'T00:00:00')-TODAY)/86400000)}
-function getWeekKey(s){const d=new Date(s+'T00:00:00'),day=d.getDay(),m=new Date(d);m.setDate(d.getDate()-(day===0?6:day-1));return m.toISOString().slice(0,10)}
+function getWeekKey(s){const d=new Date(s+'T00:00:00'),dy=d.getDay(),m=new Date(d);m.setDate(d.getDate()-(dy===0?6:dy-1));return m.toISOString().slice(0,10)}
 function weekLabel(k){const d=new Date(k+'T00:00:00'),e=new Date(d);e.setDate(d.getDate()+6);return`${MONTHS[d.getMonth()]} ${d.getDate()} – ${MONTHS[e.getMonth()]} ${e.getDate()}`}
 function isCurrentWeek(k){const s=new Date(k+'T00:00:00'),e=new Date(s);e.setDate(s.getDate()+6);return TODAY>=s&&TODAY<=e}
+function mkWeekLabel(wk){const el=document.createElement('div');el.className='week-label'+(isCurrentWeek(wk)?' current-week':'');el.innerHTML=weekLabel(wk)+(isCurrentWeek(wk)?` <span class="now-badge">THIS WEEK</span>`:'');return el;}
 
-function parseFlexibleDate(val){
-  // handles "Sunday, May 24, 2026" or "2026-05-24" or Excel serial
-  if(typeof val==='number'){
-    const d=new Date(Math.round((val-25569)*86400*1000));
-    return d.toISOString().slice(0,10);
-  }
-  if(typeof val==='string'){
-    const cleaned=val.replace(/^[A-Za-z]+,\s*/,'').trim();
-    const d=new Date(cleaned);
-    if(!isNaN(d))return d.toISOString().slice(0,10);
-  }
-  return null;
+// ── BUTTONS ────────────────────────────────────────────────────────────────
+function mkCheckBtn(id){
+  const s=sem();
+  const btn=document.createElement('button');btn.className='check-btn'+(s.done[id]?' checked':'');btn.textContent='✓';
+  btn.onclick=ev=>{
+    ev.stopPropagation();ev.preventDefault();s.done[id]=!s.done[id];btn.classList.toggle('checked',!!s.done[id]);
+    const card=btn.closest('.card');
+    if(card){const btns=[...card.querySelectorAll('.check-btn')];card.classList.toggle('all-done',btns.every(b=>b.classList.contains('checked')));const meta=card.querySelector('.card-meta');if(meta&&meta.textContent.includes('/')){const d=btns.filter(b=>b.classList.contains('checked')).length;meta.textContent=`${d}/${btns.length} done`;}}
+    updateStats();save();
+  };
+  btn.onmousedown=ev=>ev.stopPropagation();return btn;
+}
+function mkRowBtn(icon,title,cls,onClick){
+  const b=document.createElement('button');b.className='row-action-btn '+cls;b.textContent=icon;b.title=title;
+  b.onclick=ev=>{ev.stopPropagation();onClick();};b.onmousedown=ev=>ev.stopPropagation();return b;
 }
 
 // ── DEADLINE ROW ───────────────────────────────────────────────────────────
-function checkBtn(id){
-  const sem=currentSem();
-  const btn=document.createElement('button');
-  btn.className='check-btn'+(sem.done[id]?' checked':'');
-  btn.title=sem.done[id]?'Mark incomplete':'Mark done';
-  btn.textContent='✓';
-  btn.onclick=ev=>{
-    ev.stopPropagation();ev.preventDefault();
-    sem.done[id]=!sem.done[id];
-    btn.classList.toggle('checked',!!sem.done[id]);
-    btn.title=sem.done[id]?'Mark incomplete':'Mark done';
-    updateStats();
-    saveToFirebase();
-  };
-  btn.onmousedown=ev=>ev.stopPropagation();
-  return btn;
-}
-
 function renderDeadlineRow(item,tl){
-  const sem=currentSem();
-  const diff=daysFrom(item.date),d=new Date(item.date+'T00:00:00');
+  const s=sem();const diff=daysFrom(item.date),d=new Date(item.date+'T00:00:00');
   let dt='',dc='';
-  if(diff<0)dt='past';
-  else if(diff===0){dt='TODAY';dc='urgent';}
-  else if(diff===1){dt='tomorrow';dc='urgent';}
-  else if(diff<=7){dt=diff+'d left';dc='soon';}
-  else dt=diff+'d';
-  const isDone=!!sem.done[item.id];
-  const color=classColor(state.currentSemester,item.cls);
+  if(diff<0)dt='past';else if(diff===0){dt='TODAY';dc='urgent';}else if(diff===1){dt='tomorrow';dc='urgent';}else if(diff<=7){dt=diff+'d left';dc='soon';}else dt=diff+'d';
+  const isDone=!!s.done[item.id];const color=clsColor(item.cls);
   const row=document.createElement('div');
   row.className='deadline-row'+(isDone?' done-row':'')+(diff>=0&&diff<=3&&!isDone?' urgent-row':'');
   row.style.setProperty('--row-color',color);
   row.innerHTML=`
     <div class="date-col"><div class="day-name">${DAYS[d.getDay()]}</div><div class="day-num">${MONTHS[d.getMonth()]} ${d.getDate()}</div></div>
     <div class="main-col">
-      <span class="assignment-name">${item.name}</span>
-      <span class="class-badge" style="background:${color}15;color:${color};border:1px solid ${color}40">${item.cls}</span>
+      <span class="item-name">${item.name}</span>
+      <span class="class-badge" style="background:${color}18;color:${color};border:1px solid ${color}40">${item.cls}</span>
       <span class="type-pill" style="background:${TB[item.type]||'#f3f4f6'};color:${TC[item.type]||'#374151'};border:1px solid ${TC[item.type]||'#374151'}40">${TYPE_LABELS[item.type]||item.type}</span>
-      ${item.workWeek?`<span class="type-pill" style="background:#fef9c3;color:#854d0e;border:1px solid #854d0e40">due ${MONTHS[d.getMonth()]} ${d.getDate()}</span>`:''}
+      ${item.workWeek?`<span class="due-pill">due ${MONTHS[d.getMonth()]} ${d.getDate()}</span>`:''}
     </div>
     <div class="right-col"><div class="days-left ${dc}">${dt}</div></div>`;
-  const rightCol=row.querySelector('.right-col');
-  rightCol.appendChild(checkBtn(item.id));
-  const delBtn=document.createElement('button');
-  delBtn.className='row-delete';
-  delBtn.textContent='✕';
-  delBtn.title='Delete';
-  delBtn.onclick=ev=>{
-    ev.stopPropagation();
-    if(confirm(`Delete "${item.name}"?`)){
-      sem.deadlines=sem.deadlines.filter(x=>x.id!==item.id);
-      delete sem.done[item.id];
-      render();
-      saveToFirebase();
-    }
-  };
-  rightCol.appendChild(delBtn);
+  const rc=row.querySelector('.right-col');
+  rc.appendChild(mkCheckBtn(item.id));
+  rc.appendChild(mkRowBtn('✏️','Edit','',(()=>openEditDeadlineModal(item))));
+  rc.appendChild(mkRowBtn('✕','Delete','del',()=>{if(confirm(`Delete "${item.name}"?`)){s.deadlines=s.deadlines.filter(x=>x.id!==item.id);delete s.done[item.id];render();save();}}));
   tl.appendChild(row);
 }
 
-// ── MAIN RENDER ────────────────────────────────────────────────────────────
-function render(){
-  const sem=currentSem();
-  const tl=document.getElementById('timeline');
-  tl.innerHTML='';
-  if(!sem){
-    tl.innerHTML='<div class="empty-state"><h3>No semester yet</h3>Create one to get started.</div>';
-    updateStats();
-    return;
-  }
-  const showDone=document.getElementById('showDone').checked;
-
-  let items=sem.deadlines.filter(d=>classFilter==='all'||d.cls===classFilter);
-  if(typeFilter!=='all') items=items.filter(d=>d.type===typeFilter);
-  items=items.filter(d=>showDone||!sem.done[d.id]);
-
-  if(!sem.deadlines.length){
-    tl.innerHTML=`<div class="empty-state"><h3>No deadlines yet</h3>Add one manually or upload your Excel/CSV template.</div>`;
-    updateStats();
-    return;
-  }
-  if(!items.length){
-    tl.innerHTML=`<div class="empty-state">Nothing matches this filter combination.</div>`;
-    updateStats();
-    return;
-  }
-
-  const weeks={};
-  items.forEach(d=>{
-    const k=getWeekKey(d.workWeek||d.date);
-    if(!weeks[k])weeks[k]=[];
-    weeks[k].push(d);
+// ── CARD ───────────────────────────────────────────────────────────────────
+function renderGroupCard(group,kind,tl){
+  const s=sem();const items=group.items||[];
+  const allDone=items.length>0&&items.every(i=>!!s.done[i.id]);
+  const color=kind==='lecture'?'#93c5fd':clsColor(group.cls);
+  const accentColor=kind==='lecture'?'var(--lec)':'var(--read)';
+  let durLabel='';
+  if(kind==='lecture'){const mins=items.reduce((sum,v)=>{if(!v.duration)return sum;const p=v.duration.replace('~','').split(':').map(Number);return sum+(p.length===3?p[0]*60+p[1]:isNaN(p[0])?0:p[0]);},0);durLabel=mins>0?(mins>=60?`${Math.floor(mins/60)}h ${mins%60}m`:`${mins}m`):'';}
+  const doneCount=items.filter(i=>!!s.done[i.id]).length;
+  const card=document.createElement('div');card.className='card'+(allDone?' all-done':'');card.style.setProperty('--row-color',color);
+  const hdr=document.createElement('button');hdr.className='card-header';
+  hdr.innerHTML=`
+    <div class="date-col"><div class="day-name" style="color:${accentColor};font-size:9px;text-transform:uppercase;letter-spacing:.1em">${kind==='lecture'?'Lecture':'Reading'}</div></div>
+    <div class="card-title">
+      ${group.name}
+      <span class="class-badge" style="background:${clsColor(group.cls)}18;color:${clsColor(group.cls)};border:1px solid ${clsColor(group.cls)}40">${group.cls}</span>
+      <span class="card-arrow">▶</span>
+    </div>
+    <div class="card-meta">${kind==='reading'?`${doneCount}/${items.length} done`:durLabel}</div>`;
+  const body=document.createElement('div');body.className='card-body';
+  items.forEach((item,i)=>{
+    const row=document.createElement('div');row.className='item-row';
+    const lbl=document.createElement('div');lbl.className='item-label';
+    if(kind==='reading'){lbl.innerHTML=item.url?`🔗 <a href="${item.url}" target="_blank" rel="noopener">${item.label||item.name}</a>`:`📖 ${item.label||item.name}`;}
+    else{lbl.innerHTML=`<strong>Video ${i+1}</strong> — ${item.name||item.t||''}`;if(item.duration){const dur=document.createElement('div');dur.className='item-duration';dur.textContent=item.duration;row.appendChild(lbl);row.appendChild(dur);row.appendChild(mkCheckBtn(item.id));body.appendChild(row);return;}}
+    row.appendChild(lbl);row.appendChild(mkCheckBtn(item.id));body.appendChild(row);
   });
+  // card actions row
+  const actRow=document.createElement('div');actRow.style.cssText='display:flex;gap:8px;justify-content:flex-end;margin-top:10px;';
+  const editBtn=document.createElement('button');editBtn.style.cssText='font-family:"Syne",sans-serif;font-size:10px;font-weight:700;padding:5px 12px;border-radius:6px;cursor:pointer;border:1.5px solid var(--border);background:var(--surface);color:var(--text);';editBtn.textContent='✏️ Edit';editBtn.onclick=()=>kind==='lecture'?openEditLectureModal(group):openEditReadingModal(group);
+  const delBtn=document.createElement('button');delBtn.style.cssText='font-family:"Syne",sans-serif;font-size:10px;font-weight:700;padding:5px 12px;border-radius:6px;cursor:pointer;border:1.5px solid #fca5a5;background:#fef2f2;color:#dc2626;';delBtn.textContent='🗑 Delete group';
+  delBtn.onclick=()=>{if(!confirm(`Delete "${group.name}"?`))return;if(kind==='lecture')s.lectures=s.lectures.filter(x=>x.id!==group.id);else s.readings=s.readings.filter(x=>x.id!==group.id);items.forEach(i=>delete s.done[i.id]);render();save();};
+  actRow.appendChild(editBtn);actRow.appendChild(delBtn);body.appendChild(actRow);
+  hdr.onclick=ev=>{if(!ev.target.closest('.check-btn,.row-action-btn')){hdr.classList.toggle('open');body.classList.toggle('open');}};
+  card.appendChild(hdr);card.appendChild(body);tl.appendChild(card);
+}
 
-  Object.keys(weeks).sort().forEach(wk=>{
-    const el=document.createElement('div');
-    el.className='week-label'+(isCurrentWeek(wk)?' current-week':'');
-    el.innerHTML=weekLabel(wk)+(isCurrentWeek(wk)?' <span class="now-badge">THIS WEEK</span>':'');
-    tl.appendChild(el);
-    weeks[wk].sort((a,b)=>a.date.localeCompare(b.date)).forEach(d=>renderDeadlineRow(d,tl));
+// ── RENDER ─────────────────────────────────────────────────────────────────
+function render(){
+  const s=sem();const tl=document.getElementById('timeline');tl.innerHTML='';
+  if(!s){tl.innerHTML='<div class="empty-state"><h3>No semester</h3>Create one above.</div>';updateStats();return;}
+  const showDone=document.getElementById('showDone').checked;
+  const weeks={};const addWk=k=>{if(!weeks[k])weeks[k]={dl:[],lec:[],rd:[]};};
+  s.deadlines.filter(d=>(classFilter==='all'||d.cls===classFilter)&&typeVisible(d,'deadline')).filter(d=>showDone||!s.done[d.id]).forEach(d=>{const k=getWeekKey(d.workWeek||d.date);addWk(k);weeks[k].dl.push(d);});
+  if(typeVisible(null,'lecture'))s.lectures.filter(l=>classFilter==='all'||l.cls===classFilter).filter(l=>showDone||!(l.items||[]).every(i=>s.done[i.id])).forEach(l=>{const k=getWeekKey(l.weekOf||'2099-01-01');addWk(k);weeks[k].lec.push(l);});
+  if(typeVisible(null,'reading'))s.readings.filter(r=>classFilter==='all'||r.cls===classFilter).filter(r=>showDone||!(r.items||[]).every(i=>s.done[i.id])).forEach(r=>{const k=getWeekKey(r.weekOf||'2099-01-01');addWk(k);weeks[k].rd.push(r);});
+  const keys=Object.keys(weeks).sort();
+  if(!keys.length){tl.innerHTML=s.deadlines.length||s.lectures.length||s.readings.length?'<div class="empty-state">Nothing matches this filter.</div>':'<div class="empty-state"><h3>Nothing here yet</h3>Add items or upload your template.</div>';updateStats();return;}
+  keys.forEach(wk=>{
+    const{dl,lec,rd}=weeks[wk];if(!dl.length&&!lec.length&&!rd.length)return;
+    tl.appendChild(mkWeekLabel(wk));
+    dl.sort((a,b)=>a.date.localeCompare(b.date)).forEach(d=>renderDeadlineRow(d,tl));
+    lec.forEach(l=>renderGroupCard(l,'lecture',tl));
+    rd.forEach(r=>renderGroupCard(r,'reading',tl));
   });
   updateStats();
 }
 
 function updateStats(){
-  const sb=document.getElementById('statsBar');
-  const sem=currentSem();
-  if(!sem){sb.innerHTML='';return;}
-  const upcoming=sem.deadlines.filter(d=>daysFrom(d.date)>=0 && !sem.done[d.id]);
+  const sb=document.getElementById('statsBar');const s=sem();if(!s){sb.innerHTML='';return;}
+  const upcoming=s.deadlines.filter(d=>daysFrom(d.date)>=0&&!s.done[d.id]);
   const thisWeek=upcoming.filter(d=>daysFrom(d.date)<=7);
   const exams=upcoming.filter(d=>d.type==='MT'||d.type==='FINAL');
-  const doneCount=sem.deadlines.filter(d=>sem.done[d.id]).length;
+  const allVids=(s.lectures||[]).flatMap(l=>(l.items||[]).map(i=>i.id));
+  const allReads=(s.readings||[]).flatMap(r=>(r.items||[]).map(i=>i.id));
   const nextUp=[...upcoming].sort((a,b)=>a.date.localeCompare(b.date))[0];
   sb.innerHTML=`
     <div class="stat-card"><div class="stat-num">${upcoming.length}</div><div class="stat-label">Remaining</div></div>
-    <div class="stat-card"><div class="stat-num" style="color:var(--c1)">${thisWeek.length}</div><div class="stat-label">This Week</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#c0267a">${thisWeek.length}</div><div class="stat-label">This Week</div></div>
     <div class="stat-card"><div class="stat-num" style="color:#b91c1c">${exams.length}</div><div class="stat-label">Exams Left</div></div>
-    <div class="stat-card"><div class="stat-num" style="color:var(--green)">${doneCount}/${sem.deadlines.length}</div><div class="stat-label">Completed</div></div>
-    ${nextUp?`<div class="stat-card" style="grid-column:span 2"><div class="stat-num" style="font-size:14px;font-weight:700;letter-spacing:-0.3px;color:var(--c2)">${nextUp.name}</div><div class="stat-label">Up Next · ${daysFrom(nextUp.date)}d away</div></div>`:''}
-  `;
+    <div class="stat-card"><div class="stat-num" style="color:var(--lec)">${allVids.filter(id=>s.done[id]).length}/${allVids.length}</div><div class="stat-label">Videos Done</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--read)">${allReads.filter(id=>s.done[id]).length}/${allReads.length}</div><div class="stat-label">Readings Done</div></div>
+    ${nextUp?`<div class="stat-card" style="grid-column:span 2"><div class="stat-num" style="font-size:14px;font-weight:700;letter-spacing:-0.3px;color:#0a7a72">${nextUp.name}</div><div class="stat-label">Up Next · ${daysFrom(nextUp.date)}d away</div></div>`:''}`;
 }
 
-// ── MODALS ─────────────────────────────────────────────────────────────────
-function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+// ── SEMESTER MODALS ────────────────────────────────────────────────────────
+window.closeModal=()=>document.getElementById('modalRoot').innerHTML='';
 
-function openSemesterModal(){
-  const root=document.getElementById('modalRoot');
-  root.innerHTML=`
-    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
-      <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
-        <h2>New Semester</h2>
-        <div class="modal-field"><label>Semester name</label><input id="newSemName" placeholder="e.g. Fall 2026"></div>
-        <div class="modal-field"><label>Classes (comma separated, e.g. "CS101, MATH200")</label><input id="newSemClasses" placeholder="ECE50005, MSE 535"></div>
-        <div class="modal-actions">
-          <button class="modal-btn" onclick="closeModal()">Cancel</button>
-          <button class="modal-btn primary" onclick="createSemester()">Create</button>
-        </div>
+window.openNewSemesterModal=()=>{
+  document.getElementById('modalRoot').innerHTML=`<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal"><button class="modal-close" onclick="closeModal()">✕</button><h2>New Semester</h2><div class="mf"><label>Semester name</label><input id="nSemName" placeholder="e.g. Fall 2026"></div><div class="mf"><label>Classes (comma separated)</label><input id="nSemCls" placeholder="e.g. CS101, MATH200"></div><div class="modal-actions"><button class="modal-btn" onclick="closeModal()">Cancel</button><button class="modal-btn primary" onclick="createSemester()">Create</button></div></div></div>`;
+};
+
+window.createSemester=()=>{
+  const name=document.getElementById('nSemName').value.trim();
+  if(!name)return alert('Enter a name');if(state.semesters[name])return alert('Already exists');
+  const classes={};document.getElementById('nSemCls').value.split(',').map(s=>s.trim()).filter(Boolean).forEach(c=>{classes[c]=c;});
+  state.semesters[name]=ensureSem({classes,deadlines:[],lectures:[],readings:[],done:{}});
+  state.currentSemester=name;closeModal();initUI();save();
+};
+
+window.openEditSemesterModal=()=>{
+  const s=sem();if(!s)return;
+  const classRows=Object.keys(s.classes).map((c,i)=>`<div class="class-row"><span class="class-color-dot" style="background:${PALETTE[i%PALETTE.length]}"></span><input class="cls-input" data-old="${c}" value="${c}" placeholder="Class code"></div>`).join('');
+  document.getElementById('modalRoot').innerHTML=`
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h2>Edit Semester</h2>
+      <div class="mf"><label>Semester name</label><input id="editSemName" value="${state.currentSemester}"></div>
+      <div class="mf"><label>Classes <span style="font-weight:400;text-transform:none">(edit names, add new lines)</span></label>
+        <div class="class-list" id="clsList">${classRows}</div>
+        <button class="tpl-link" onclick="addClassRow()" style="margin-top:4px">+ Add class</button>
       </div>
-    </div>`;
-}
+      <div class="modal-actions">
+        <button class="modal-btn" onclick="closeModal()">Cancel</button>
+        <button class="modal-btn primary" onclick="saveEditSemester()">Save</button>
+      </div>
+    </div></div>`;
+};
 
-function createSemester(){
-  const name=document.getElementById('newSemName').value.trim();
-  const classesRaw=document.getElementById('newSemClasses').value.trim();
-  if(!name)return alert('Please enter a semester name');
-  if(state.semesters[name])return alert('That semester already exists');
-  const classes={};
-  classesRaw.split(',').map(s=>s.trim()).filter(Boolean).forEach(c=>{classes[c]=c;});
-  state.semesters[name]=ensureSemesterShape({classes,deadlines:[],done:{}});
-  state.currentSemester=name;
-  closeModal();
-  initUI();
-  saveToFirebase();
-}
+window.addClassRow=()=>{
+  const list=document.getElementById('clsList');
+  const idx=list.children.length;
+  const div=document.createElement('div');div.className='class-row';
+  div.innerHTML=`<span class="class-color-dot" style="background:${PALETTE[idx%PALETTE.length]}"></span><input class="cls-input" data-old="" value="" placeholder="New class code">`;
+  list.appendChild(div);
+};
 
-function deleteCurrentSemester(){
+window.saveEditSemester=()=>{
+  const newName=document.getElementById('editSemName').value.trim();
+  if(!newName)return alert('Semester name required');
+  const inputs=[...document.querySelectorAll('.cls-input')];
+  const newClasses={};
+  inputs.forEach(inp=>{const val=inp.value.trim();if(val)newClasses[val]=val;});
+  const s=sem();
+  // rename class codes in all deadlines/lectures/readings
+  inputs.forEach(inp=>{
+    const old=inp.getAttribute('data-old');const nw=inp.value.trim();
+    if(old&&nw&&old!==nw){
+      s.deadlines.forEach(d=>{if(d.cls===old)d.cls=nw;});
+      s.lectures.forEach(l=>{if(l.cls===old)l.cls=nw;});
+      s.readings.forEach(r=>{if(r.cls===old)r.cls=nw;});
+    }
+  });
+  s.classes=newClasses;
+  if(newName!==state.currentSemester){
+    state.semesters[newName]=s;delete state.semesters[state.currentSemester];state.currentSemester=newName;
+  }
+  closeModal();initUI();save();
+};
+
+window.deleteCurrentSemester=()=>{
   if(!state.currentSemester)return;
-  if(!confirm(`Delete the entire semester "${state.currentSemester}"? This cannot be undone.`))return;
+  if(!confirm(`Delete "${state.currentSemester}" entirely? Cannot be undone.`))return;
   delete state.semesters[state.currentSemester];
-  const remaining=Object.keys(state.semesters);
-  state.currentSemester=remaining[0]||null;
-  if(!state.currentSemester) seedDefaultSemester();
-  initUI();
-  saveToFirebase();
-}
+  const rem=Object.keys(state.semesters);state.currentSemester=rem[0]||null;
+  if(!state.currentSemester)seedDefault();
+  initUI();save();
+};
 
-function openAddModal(){
-  const sem=currentSem();
-  if(!sem)return alert('Create a semester first');
-  const classOptions=Object.keys(sem.classes).map(c=>`<option value="${c}">${c}</option>`).join('');
-  const root=document.getElementById('modalRoot');
-  root.innerHTML=`
-    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
-      <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
-        <h2>Add Deadline</h2>
-        <div class="modal-field"><label>Assignment name</label><input id="addName" placeholder="e.g. Assignment 3"></div>
-        <div class="modal-field"><label>Class</label><select id="addClass">${classOptions}</select></div>
-        <div class="modal-field"><label>Type</label>
-          <select id="addType">
-            ${Object.entries(TYPE_LABELS).map(([k,v])=>`<option value="${k}">${v} (${k})</option>`).join('')}
-          </select>
-        </div>
-        <div class="modal-field"><label>Due date</label><input type="date" id="addDate"></div>
-        <div class="modal-field"><label>Description (optional)</label><textarea id="addDesc"></textarea></div>
-        <div class="modal-actions">
-          <button class="modal-btn" onclick="closeModal()">Cancel</button>
-          <button class="modal-btn primary" onclick="submitAddDeadline()">Add</button>
-        </div>
+// ── ADD MODAL ──────────────────────────────────────────────────────────────
+window.openAddModal=()=>{
+  const s=sem();if(!s)return alert('Create a semester first');
+  const clsOpts=Object.keys(s.classes).map(c=>`<option value="${c}">${c}</option>`).join('');
+  document.getElementById('modalRoot').innerHTML=`
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h2>Add Item</h2>
+      <div class="modal-tabs">
+        <button class="modal-tab active" onclick="switchAddTab('deadline',this)">📋 Deadline</button>
+        <button class="modal-tab" onclick="switchAddTab('lecture',this)">📺 Lecture</button>
+        <button class="modal-tab" onclick="switchAddTab('reading',this)">📖 Reading</button>
       </div>
-    </div>`;
-}
-
-function submitAddDeadline(){
-  const sem=currentSem();
-  const name=document.getElementById('addName').value.trim();
-  const cls=document.getElementById('addClass').value;
-  const type=document.getElementById('addType').value;
-  const date=document.getElementById('addDate').value;
-  const desc=document.getElementById('addDesc').value.trim();
-  if(!name||!date)return alert('Please fill in name and date');
-  sem.deadlines.push({id:uid('d'),name,cls,type,date,description:desc||undefined});
-  closeModal();
-  render();
-  saveToFirebase();
-}
-
-function openUploadModal(){
-  const root=document.getElementById('modalRoot');
-  root.innerHTML=`
-    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
-      <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
-        <h2>Upload Excel / CSV</h2>
-        <p style="font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.5;">
-          Columns expected: <strong>Deadlines, Assignment Name, Assignment Type, Class, Description of Assignment</strong>.
-          <br><button class="template-link" onclick="downloadTemplate()">Download a blank template</button>
-        </p>
-        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="margin-bottom:10px;">
-        <div class="modal-field">
-          <label>Import into semester</label>
-          <select id="uploadSemester">
-            ${Object.keys(state.semesters).map(n=>`<option value="${n}" ${n===state.currentSemester?'selected':''}>${n}</option>`).join('')}
-            <option value="__new__">+ Create new semester from filename</option>
-          </select>
-        </div>
-        <div id="uploadResult"></div>
-        <div class="modal-actions">
-          <button class="modal-btn" onclick="closeModal()">Cancel</button>
-          <button class="modal-btn primary" onclick="processUpload()">Import</button>
-        </div>
+      <div id="tab-deadline">
+        <div class="mf"><label>Name</label><input id="aName" placeholder="e.g. Assignment 3"></div>
+        <div class="mf"><label>Class</label><select id="aCls">${clsOpts}</select></div>
+        <div class="mf"><label>Type</label><select id="aType">${Object.entries(TYPE_LABELS).map(([k,v])=>`<option value="${k}">${v} (${k})</option>`).join('')}</select></div>
+        <div class="mf"><label>Due date</label><input type="date" id="aDate"></div>
+        <div class="mf"><label>Description (optional)</label><textarea id="aDesc"></textarea></div>
+        <div class="modal-actions"><button class="modal-btn" onclick="closeModal()">Cancel</button><button class="modal-btn primary" onclick="submitDeadline()">Add</button></div>
       </div>
-    </div>`;
-}
+      <div id="tab-lecture" class="hidden">
+        <div class="mf"><label>Group name</label><input id="lName" placeholder="e.g. Lec 1: What is IP?"></div>
+        <div class="mf"><label>Class</label><select id="lCls">${clsOpts}</select></div>
+        <div class="mf"><label>Week of (Monday)</label><input type="date" id="lWeek"></div>
+        <div class="mf"><label>Videos — one per line: Title | duration</label><textarea id="lVideos" style="min-height:80px" placeholder="Patents | 17:37&#10;Trade Secrets | 8:10"></textarea></div>
+        <div class="modal-actions"><button class="modal-btn" onclick="closeModal()">Cancel</button><button class="modal-btn primary" onclick="submitLecture()">Add</button></div>
+      </div>
+      <div id="tab-reading" class="hidden">
+        <div class="mf"><label>Group name</label><input id="rName" placeholder="e.g. Lec 1 Readings"></div>
+        <div class="mf"><label>Class</label><select id="rCls">${clsOpts}</select></div>
+        <div class="mf"><label>Week of (Monday)</label><input type="date" id="rWeek"></div>
+        <div class="mf"><label>Items — one per line: Label or Label | URL</label><textarea id="rItems" style="min-height:80px" placeholder="Book 1 – Pg 10: Patent Basics&#10;Bayh-Dole | https://bayhdolecoalition.org"></textarea></div>
+        <div class="modal-actions"><button class="modal-btn" onclick="closeModal()">Cancel</button><button class="modal-btn primary" onclick="submitReading()">Add</button></div>
+      </div>
+    </div></div>`;
+};
 
-function downloadTemplate(){
-  const wsData=[
-    ['Deadlines','Assignment Name','Assignment Type','Class','Description of Assignment'],
-    ['Sunday, May 24, 2026','Assignment 1','HW','ECE50005',''],
-    ['Tuesday, June 16, 2026','HW1 Interest Survey','HW','MSE 535',''],
-  ];
-  const legendData=[
-    ['Type of Work','Code'],['Homework','HW'],['Groupwork','GW'],['Term Paper','TP'],
-    ['Midterm','MT'],['Final Exam','FINAL'],['Quiz','Q'],['Extra Credit','EXTRA'],['Discussion','D'],
-    [],['Class','Code'],['Intellectual Property','ECE50005'],['Lean Manufacturing','MSE 535'],
-  ];
-  const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(wsData),'Deadlines');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(legendData),'Legend');
-  XLSX.writeFile(wb,'deadline_template.xlsx');
-}
+window.switchAddTab=(tab,btn)=>{
+  ['deadline','lecture','reading'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden',t!==tab));
+  document.querySelectorAll('.modal-tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+};
+window.submitDeadline=()=>{
+  const s=sem();const name=document.getElementById('aName').value.trim();const date=document.getElementById('aDate').value;
+  if(!name||!date)return alert('Name and date required');
+  s.deadlines.push({id:uid('d'),name,cls:document.getElementById('aCls').value,type:document.getElementById('aType').value,date,description:document.getElementById('aDesc').value.trim()||undefined});
+  closeModal();render();save();
+};
+window.submitLecture=()=>{
+  const s=sem();const name=document.getElementById('lName').value.trim();const weekOf=document.getElementById('lWeek').value;
+  if(!name||!weekOf)return alert('Name and week required');
+  const items=document.getElementById('lVideos').value.trim().split('\n').filter(Boolean).map(line=>{const[t,d]=(line+'|').split('|');return{id:uid('v'),name:t.trim(),duration:d?d.trim():''};});
+  s.lectures.push({id:uid('l'),name,cls:document.getElementById('lCls').value,weekOf,items});
+  closeModal();render();save();
+};
+window.submitReading=()=>{
+  const s=sem();const name=document.getElementById('rName').value.trim();const weekOf=document.getElementById('rWeek').value;
+  if(!name||!weekOf)return alert('Name and week required');
+  const items=document.getElementById('rItems').value.trim().split('\n').filter(Boolean).map(line=>{const parts=line.split('|');return{id:uid('ri'),label:parts[0].trim(),url:parts[1]?parts[1].trim():undefined};});
+  s.readings.push({id:uid('r'),name,cls:document.getElementById('rCls').value,weekOf,items});
+  closeModal();render();save();
+};
 
-function processUpload(){
-  const fileInput=document.getElementById('fileInput');
-  const targetSemRaw=document.getElementById('uploadSemester').value;
-  const resultDiv=document.getElementById('uploadResult');
-  const file=fileInput.files[0];
-  if(!file){resultDiv.innerHTML='<div class="upload-result error">Please choose a file.</div>';return;}
+// ── EDIT DEADLINE MODAL ────────────────────────────────────────────────────
+window.openEditDeadlineModal=(item)=>{
+  const s=sem();
+  const clsOpts=Object.keys(s.classes).map(c=>`<option value="${c}"${c===item.cls?' selected':''}>${c}</option>`).join('');
+  document.getElementById('modalRoot').innerHTML=`
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h2>Edit Deadline</h2>
+      <div class="mf"><label>Name</label><input id="eName" value="${item.name}"></div>
+      <div class="mf"><label>Class</label><select id="eCls">${clsOpts}</select></div>
+      <div class="mf"><label>Type</label><select id="eType">${Object.entries(TYPE_LABELS).map(([k,v])=>`<option value="${k}"${k===item.type?' selected':''}>${v} (${k})</option>`).join('')}</select></div>
+      <div class="mf"><label>Due date</label><input type="date" id="eDate" value="${item.date}"></div>
+      <div class="mf"><label>Description</label><textarea id="eDesc">${item.description||''}</textarea></div>
+      <div class="modal-actions">
+        <button class="modal-btn danger" onclick="deleteDeadline('${item.id}')">Delete</button>
+        <button class="modal-btn" onclick="closeModal()">Cancel</button>
+        <button class="modal-btn primary" onclick="saveDeadline('${item.id}')">Save</button>
+      </div>
+    </div></div>`;
+};
+window.saveDeadline=(id)=>{
+  const s=sem();const dl=s.deadlines.find(d=>d.id===id);if(!dl)return;
+  dl.name=document.getElementById('eName').value.trim();dl.cls=document.getElementById('eCls').value;dl.type=document.getElementById('eType').value;dl.date=document.getElementById('eDate').value;dl.description=document.getElementById('eDesc').value.trim()||undefined;
+  closeModal();render();save();
+};
+window.deleteDeadline=(id)=>{
+  const s=sem();if(!confirm('Delete this deadline?'))return;s.deadlines=s.deadlines.filter(d=>d.id!==id);delete s.done[id];closeModal();render();save();
+};
 
+// ── EDIT LECTURE MODAL ─────────────────────────────────────────────────────
+window.openEditLectureModal=(group)=>{
+  const s=sem();
+  const clsOpts=Object.keys(s.classes).map(c=>`<option value="${c}"${c===group.cls?' selected':''}>${c}</option>`).join('');
+  const videoLines=(group.items||[]).map(v=>`${v.name}${v.duration?` | ${v.duration}`:''}`).join('\n');
+  document.getElementById('modalRoot').innerHTML=`
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h2>Edit Lecture Group</h2>
+      <div class="mf"><label>Group name</label><input id="elName" value="${group.name}"></div>
+      <div class="mf"><label>Class</label><select id="elCls">${clsOpts}</select></div>
+      <div class="mf"><label>Week of (Monday)</label><input type="date" id="elWeek" value="${group.weekOf||''}"></div>
+      <div class="mf"><label>Videos — one per line: Title | duration</label><textarea id="elVideos" style="min-height:100px">${videoLines}</textarea></div>
+      <div class="modal-actions">
+        <button class="modal-btn" onclick="closeModal()">Cancel</button>
+        <button class="modal-btn primary" onclick="saveLecture('${group.id}')">Save</button>
+      </div>
+    </div></div>`;
+};
+window.saveLecture=(id)=>{
+  const s=sem();const grp=s.lectures.find(l=>l.id===id);if(!grp)return;
+  grp.name=document.getElementById('elName').value.trim();grp.cls=document.getElementById('elCls').value;grp.weekOf=document.getElementById('elWeek').value;
+  const existingIds=(grp.items||[]).map(v=>v.id);
+  grp.items=document.getElementById('elVideos').value.trim().split('\n').filter(Boolean).map((line,i)=>{
+    const[t,d]=(line+'|').split('|');return{id:existingIds[i]||uid('v'),name:t.trim(),duration:d?d.trim():''};
+  });
+  closeModal();render();save();
+};
+
+// ── EDIT READING MODAL ─────────────────────────────────────────────────────
+window.openEditReadingModal=(group)=>{
+  const s=sem();
+  const clsOpts=Object.keys(s.classes).map(c=>`<option value="${c}"${c===group.cls?' selected':''}>${c}</option>`).join('');
+  const itemLines=(group.items||[]).map(i=>`${i.label||i.name}${i.url?` | ${i.url}`:''}`).join('\n');
+  document.getElementById('modalRoot').innerHTML=`
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h2>Edit Reading Group</h2>
+      <div class="mf"><label>Group name</label><input id="erName" value="${group.name}"></div>
+      <div class="mf"><label>Class</label><select id="erCls">${clsOpts}</select></div>
+      <div class="mf"><label>Week of (Monday)</label><input type="date" id="erWeek" value="${group.weekOf||''}"></div>
+      <div class="mf"><label>Items — one per line: Label or Label | URL</label><textarea id="erItems" style="min-height:100px">${itemLines}</textarea></div>
+      <div class="modal-actions">
+        <button class="modal-btn" onclick="closeModal()">Cancel</button>
+        <button class="modal-btn primary" onclick="saveReading('${group.id}')">Save</button>
+      </div>
+    </div></div>`;
+};
+window.saveReading=(id)=>{
+  const s=sem();const grp=s.readings.find(r=>r.id===id);if(!grp)return;
+  grp.name=document.getElementById('erName').value.trim();grp.cls=document.getElementById('erCls').value;grp.weekOf=document.getElementById('erWeek').value;
+  const existingIds=(grp.items||[]).map(i=>i.id);
+  grp.items=document.getElementById('erItems').value.trim().split('\n').filter(Boolean).map((line,i)=>{
+    const parts=line.split('|');return{id:existingIds[i]||uid('ri'),label:parts[0].trim(),url:parts[1]?parts[1].trim():undefined};
+  });
+  closeModal();render();save();
+};
+
+// ── UPLOAD MODAL ───────────────────────────────────────────────────────────
+window.openUploadModal=()=>{
+  document.getElementById('modalRoot').innerHTML=`
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h2>Upload Excel / CSV</h2>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.6">
+        Sheets: <strong>Deadlines</strong> (Deadlines, Assignment Name, Assignment Type, Class, Description) · <strong>Lectures</strong> (Week Of, Group Name, Class, Video Name, Duration) · <strong>Readings</strong> (Week Of, Group Name, Class, Label, URL)<br>
+        <button class="tpl-link" onclick="downloadTemplate()">⬇ Download template</button>
+      </p>
+      <div class="mf"><label>File</label><input type="file" id="upFile" accept=".xlsx,.xls,.csv"></div>
+      <div class="mf"><label>Import into</label><select id="upSem">${Object.keys(state.semesters).map(n=>`<option value="${n}"${n===state.currentSemester?' selected':''}>${n}</option>`).join('')}<option value="__new__">+ New from filename</option></select></div>
+      <div id="upResult"></div>
+      <div class="modal-actions"><button class="modal-btn" onclick="closeModal()">Cancel</button><button class="modal-btn primary" onclick="processUpload()">Import</button></div>
+    </div></div>`;
+};
+
+window.processUpload=()=>{
+  const file=document.getElementById('upFile').files[0];
+  const targetRaw=document.getElementById('upSem').value;
+  const res=document.getElementById('upResult');
+  if(!file){res.innerHTML='<div class="upload-result error">Choose a file first.</div>';return;}
   const reader=new FileReader();
-  reader.onload=(e)=>{
+  reader.onload=e=>{
     try{
-      const data=new Uint8Array(e.target.result);
-      const wb=XLSX.read(data,{type:'array',cellDates:false});
-      const sheetName=wb.SheetNames.find(n=>/deadline/i.test(n))||wb.SheetNames[0];
-      const rows=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,raw:true,defval:''});
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',raw:true});
+      let target=targetRaw;
+      if(target==='__new__'){target=file.name.replace(/\.(xlsx|xls|csv)$/i,'');if(!state.semesters[target])state.semesters[target]=ensureSem({classes:{},deadlines:[],lectures:[],readings:[],done:{}});}
+      const s=state.semesters[target];
+      const stats={added:0,updated:0,skipped:0,lecAdded:0,rdAdded:0};
+      const diffRows=[];
 
-      let targetSem=targetSemRaw;
-      if(targetSemRaw==='__new__'){
-        targetSem=file.name.replace(/\.(xlsx|xls|csv)$/i,'');
-        if(!state.semesters[targetSem]){
-          state.semesters[targetSem]=ensureSemesterShape({classes:{},deadlines:[],done:{}});
+      // ── Deadlines ──
+      const dlSN=wb.SheetNames.find(n=>/deadline/i.test(n))||wb.SheetNames[0];
+      if(dlSN){
+        const rows=XLSX.utils.sheet_to_json(wb.Sheets[dlSN],{header:1,raw:true,defval:''});
+        const h=rows[0].map(x=>String(x).toLowerCase().trim());
+        const iDate=h.findIndex(x=>x.includes('deadline')||x.includes('date'));
+        const iName=h.findIndex(x=>x.includes('assignment name')||x.includes('name'));
+        const iType=h.findIndex(x=>x.includes('type'));
+        const iCls=h.findIndex(x=>x.includes('class'));
+        const iDesc=h.findIndex(x=>x.includes('desc'));
+        for(let i=1;i<rows.length;i++){
+          const r=rows[i];if(!r[iName])continue;
+          const date=parseDate(r[iDate]);if(!date)continue;
+          const name=String(r[iName]).trim();
+          const cls=String(r[iCls]||'').trim();
+          const type=String(r[iType]||'').trim().toUpperCase();
+          const desc=iDesc>=0&&r[iDesc]?String(r[iDesc]).trim():undefined;
+          if(cls&&!s.classes[cls])s.classes[cls]=cls;
+          // match on name+class (ignore date — that's what we want to update)
+          const existing=s.deadlines.find(d=>d.name.toLowerCase()===name.toLowerCase()&&d.cls===cls);
+          if(existing){
+            const changed=existing.date!==date||existing.type!==type||(existing.description||'')!==(desc||'');
+            if(changed){
+              diffRows.push({status:'updated',name,cls,change:`${existing.date}→${date}`});
+              existing.date=date;existing.type=type;existing.description=desc;stats.updated++;
+            } else {
+              diffRows.push({status:'skipped',name,cls,change:'no change'});stats.skipped++;
+            }
+          } else {
+            s.deadlines.push({id:uid('d'),name,cls,type,date,description:desc});
+            diffRows.push({status:'new',name,cls,change:date});stats.added++;
+          }
         }
       }
-      const sem=state.semesters[targetSem];
 
-      const header=rows[0].map(h=>String(h).toLowerCase().trim());
-      const idxDate=header.findIndex(h=>h.includes('deadline'));
-      const idxName=header.findIndex(h=>h.includes('assignment name')||h.includes('name'));
-      const idxType=header.findIndex(h=>h.includes('type'));
-      const idxClass=header.findIndex(h=>h.includes('class'));
-      const idxDesc=header.findIndex(h=>h.includes('description'));
-
-      if(idxDate===-1||idxName===-1||idxType===-1||idxClass===-1){
-        resultDiv.innerHTML='<div class="upload-result error">Could not find expected columns. Make sure headers match: Deadlines, Assignment Name, Assignment Type, Class.</div>';
-        return;
-      }
-
-      let added=0,skipped=0;
-      for(let i=1;i<rows.length;i++){
-        const row=rows[i];
-        if(!row||!row[idxName])continue;
-        const dateVal=parseFlexibleDate(row[idxDate]);
-        if(!dateVal){skipped++;continue;}
-        const cls=String(row[idxClass]||'').trim();
-        if(cls && !sem.classes[cls]) sem.classes[cls]=cls;
-        sem.deadlines.push({
-          id:uid('d'),
-          name:String(row[idxName]).trim(),
-          type:String(row[idxType]||'').trim().toUpperCase(),
-          cls:cls,
-          date:dateVal,
-          description: idxDesc>=0 && row[idxDesc] ? String(row[idxDesc]).trim() : undefined
+      // ── Lectures ──
+      const lecSN=wb.SheetNames.find(n=>/lecture/i.test(n));
+      if(lecSN){
+        const rows=XLSX.utils.sheet_to_json(wb.Sheets[lecSN],{header:1,raw:true,defval:''});
+        const h=rows[0].map(x=>String(x).toLowerCase().trim());
+        const iW=h.findIndex(x=>x.includes('week'));const iG=h.findIndex(x=>x.includes('group')||x.includes('name'));const iC=h.findIndex(x=>x.includes('class'));const iV=h.findIndex(x=>x.includes('video'));const iD=h.findIndex(x=>x.includes('duration'));
+        const groups={};
+        for(let i=1;i<rows.length;i++){
+          const r=rows[i];if(!r[iG])continue;
+          const grp=String(r[iG]).trim();
+          if(!groups[grp]){const cls=String(r[iC]||'').trim();if(cls&&!s.classes[cls])s.classes[cls]=cls;groups[grp]={id:uid('l'),name:grp,cls,weekOf:parseDate(r[iW])||'2099-01-01',items:[]};}
+          if(r[iV])groups[grp].items.push({id:uid('v'),name:String(r[iV]).trim(),duration:iD>=0?String(r[iD]||'').trim():''});
+        }
+        Object.values(groups).forEach(g=>{
+          const existing=s.lectures.find(l=>l.name.toLowerCase()===g.name.toLowerCase()&&l.cls===g.cls);
+          if(!existing){s.lectures.push(g);stats.lecAdded++;}
         });
-        added++;
       }
 
-      state.currentSemester=targetSem;
-      resultDiv.innerHTML=`<div class="upload-result success">Imported ${added} deadline${added!==1?'s':''}${skipped?`, skipped ${skipped} row(s) with unreadable dates`:''}.</div>`;
-      initUI();
-      saveToFirebase();
-    }catch(err){
-      console.error(err);
-      resultDiv.innerHTML=`<div class="upload-result error">Error reading file: ${err.message}</div>`;
-    }
+      // ── Readings ──
+      const rdSN=wb.SheetNames.find(n=>/reading/i.test(n));
+      if(rdSN){
+        const rows=XLSX.utils.sheet_to_json(wb.Sheets[rdSN],{header:1,raw:true,defval:''});
+        const h=rows[0].map(x=>String(x).toLowerCase().trim());
+        const iW=h.findIndex(x=>x.includes('week'));const iG=h.findIndex(x=>x.includes('group')||x.includes('name'));const iC=h.findIndex(x=>x.includes('class'));const iL=h.findIndex(x=>x.includes('label')||x.includes('reading'));const iU=h.findIndex(x=>x.includes('url')||x.includes('link'));
+        const groups={};
+        for(let i=1;i<rows.length;i++){
+          const r=rows[i];if(!r[iG])continue;
+          const grp=String(r[iG]).trim();
+          if(!groups[grp]){const cls=String(r[iC]||'').trim();if(cls&&!s.classes[cls])s.classes[cls]=cls;groups[grp]={id:uid('r'),name:grp,cls,weekOf:parseDate(r[iW])||'2099-01-01',items:[]};}
+          const lbl=iL>=0?String(r[iL]||'').trim():'';const url=iU>=0?String(r[iU]||'').trim():'';
+          if(lbl)groups[grp].items.push({id:uid('ri'),label:lbl,url:url||undefined});
+        }
+        Object.values(groups).forEach(g=>{
+          const existing=s.readings.find(r=>r.name.toLowerCase()===g.name.toLowerCase()&&r.cls===g.cls);
+          if(!existing){s.readings.push(g);stats.rdAdded++;}
+        });
+      }
+
+      // build diff table
+      const diffHtml=diffRows.length?`<table class="diff-table"><thead><tr><th>Status</th><th>Name</th><th>Class</th><th>Detail</th></tr></thead><tbody>${diffRows.slice(0,30).map(r=>`<tr><td class="diff-${r.status==='new'?'new':r.status==='updated'?'updated':'skipped'}">${r.status==='new'?'✚ New':r.status==='updated'?'↻ Updated':'– Same'}</td><td>${r.name}</td><td>${r.cls}</td><td>${r.change}</td></tr>`).join('')}${diffRows.length>30?`<tr><td colspan="4" style="color:var(--muted)">…and ${diffRows.length-30} more</td></tr>`:''}</tbody></table>`:'';
+      const summaryClass=stats.updated>0?'warning':'success';
+      res.innerHTML=`<div class="upload-result ${summaryClass}"><strong>✓ Import complete</strong><br>Added: ${stats.added} deadline(s) · Updated: ${stats.updated} · Skipped (no change): ${stats.skipped}${stats.lecAdded?` · ${stats.lecAdded} lecture group(s)`:''} ${stats.rdAdded?`· ${stats.rdAdded} reading group(s)`:''}</div>${diffHtml}`;
+      state.currentSemester=target;initUI();save();
+    }catch(err){console.error(err);res.innerHTML=`<div class="upload-result error">Error: ${err.message}</div>`;}
   };
   reader.readAsArrayBuffer(file);
-}
+};
 
-window.switchSemester=switchSemester;
-window.openSemesterModal=openSemesterModal;
-window.createSemester=createSemester;
-window.deleteCurrentSemester=deleteCurrentSemester;
-window.openAddModal=openAddModal;
-window.submitAddDeadline=submitAddDeadline;
-window.openUploadModal=openUploadModal;
-window.processUpload=processUpload;
-window.downloadTemplate=downloadTemplate;
-window.closeModal=closeModal;
+// ── TEMPLATE ───────────────────────────────────────────────────────────────
+window.downloadTemplate=()=>{
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Deadlines','Assignment Name','Assignment Type','Class','Description of Assignment'],['Sunday, May 24, 2026','Assignment 1','HW','ECE50005',''],['Tuesday, June 16, 2026','HW1 Interest Survey','HW','MSE 535','']]),'Deadlines');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Week Of','Group Name','Class','Video Name','Duration'],['2026-05-18','Lec 1: What is IP?','ECE50005','Patents','17:37'],['2026-05-18','Lec 1: What is IP?','ECE50005','Trade Secrets','8:10'],['2026-05-18','Lec 2: What is a Patent?','ECE50005','Course Intro','17:53']]),'Lectures');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Week Of','Group Name','Class','Label','URL'],['2026-05-18','Lec 1 Readings','ECE50005','Book 1 – Pg 10: Patent Basics',''],['2026-05-18','Lec 1 Readings','ECE50005','Bayh-Dole Overview','https://bayhdolecoalition.org']]),'Readings');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Type','Code'],['Homework','HW'],['Groupwork','GW'],['Term Paper','TP'],['Midterm','MT'],['Final Exam','FINAL'],['Quiz','Q'],['Extra Credit','EXTRA'],['Discussion','D'],[]  ,['Class','Code'],['Intellectual Property','ECE50005'],['Lean Manufacturing','MSE 535']]),'Legend');
+  XLSX.writeFile(wb,'deadline_template.xlsx');
+};
+
 window.render=render;
-window.setClassFilter=setClassFilter;
-window.setTypeFilter=setTypeFilter;
 </script>
 </body>
 </html>
