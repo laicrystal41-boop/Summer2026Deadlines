@@ -189,9 +189,9 @@ const TODAY=new Date();TODAY.setHours(0,0,0,0);
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const PALETTE=['#c0267a','#0a7a72','#2563eb','#d97706','#7c3aed','#be123c','#0891b2','#65a30d'];
-const TYPE_LABELS={HW:'Homework',GW:'Groupwork',TP:'Term Paper',MT:'Midterm',FINAL:'Final Exam',Q:'Quiz',EXTRA:'Extra Credit',D:'Discussion'};
-const TC={HW:'#92400e',GW:'#4c1d95',MT:'#b91c1c',FINAL:'#831843',Q:'#3730a3',D:'#1e3a8a',TP:'#064e3b',EXTRA:'#065f46'};
-const TB={HW:'#fef3c7',GW:'#ede9fe',MT:'#fee2e2',FINAL:'#fce7f3',Q:'#e0e7ff',D:'#dbeafe',TP:'#d1fae5',EXTRA:'#d1fae5'};
+const TYPE_LABELS={HW:'Homework',GW:'Groupwork',TP:'Term Paper',MT:'Midterm',FINAL:'Final Exam',Q:'Quiz',EXTRA:'Extra Credit',D:'Discussion',LEC:'Lecture',READ:'Reading'};
+const TC={HW:'#92400e',GW:'#4c1d95',MT:'#b91c1c',FINAL:'#831843',Q:'#3730a3',D:'#1e3a8a',TP:'#064e3b',EXTRA:'#065f46',LEC:'#1d4b6e',READ:'#7c3aed'};
+const TB={HW:'#fef3c7',GW:'#ede9fe',MT:'#fee2e2',FINAL:'#fce7f3',Q:'#e0e7ff',D:'#dbeafe',TP:'#d1fae5',EXTRA:'#d1fae5',LEC:'#eff6ff',READ:'#f5f3ff'};
 
 let state={semesters:{},currentSemester:null};
 let classFilter='all';
@@ -288,8 +288,14 @@ function renderTypeTabs(){
 }
 function typeVisible(item,kind){
   if(activeTypes.has('all'))return true;
-  if(kind==='lecture')return activeTypes.has('lecture');
-  if(kind==='reading')return activeTypes.has('reading');
+  if(kind==='lecture')return activeTypes.has('lecture')||(item&&item.type==='LEC');
+  if(kind==='reading')return activeTypes.has('reading')||(item&&item.type==='READ');
+  if(kind==='deadline'){
+    if(activeTypes.has('lecture')&&item.type==='LEC')return true;
+    if(activeTypes.has('reading')&&item.type==='READ')return true;
+    if(activeTypes.has('deadline-all'))return true;
+    return activeTypes.has(item.type);
+  }
   if(activeTypes.has('deadline-all'))return true;
   return activeTypes.has(item.type);
 }
