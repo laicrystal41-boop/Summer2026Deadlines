@@ -179,7 +179,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/fireba
 import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyD7gQWm12M3juHnwYEhFyBo-0tkrGnVvK8",authDomain:"deadline-tracker-a4ea1.firebaseapp.com",projectId:"deadline-tracker-a4ea1",storageBucket:"deadline-tracker-a4ea1.firebasestorage.app",messagingSenderId:"880746680551",appId:"1:880746680551:web:e4f6da903329d8c2711242"});
 const db=getFirestore(app);
-const REF=doc(db,"tracker","mainv2");
+const REF=doc(db,"tracker","main");
 window.__fb={setDoc,getDoc,onSnapshot,REF};
 window.dispatchEvent(new Event('firebase-ready'));
 </script>
